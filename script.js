@@ -232,7 +232,7 @@ function addArterialConnector(idA, idB, midControlPoints = [], nameEn = '', name
     new THREE.Vector3(nodeB.x, nodeB.y, nodeB.z)
   ];
   const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.4);
-  const sampled = curve.getPoints(18);
+  const sampled = curve.getSpacedPoints(18);
   sampled[0].set(nodeA.x, nodeA.y, nodeA.z);
   sampled[sampled.length - 1].set(nodeB.x, nodeB.y, nodeB.z);
 
@@ -614,6 +614,76 @@ function findPathFromSegmentPoint(seg, segT, goalNodeId) {
         : arcLane,
     totalDistance: useA ? lenA : lenB
   };
+}
+
+// إيجاد أقرب نقطة حقيقية لسيارة متحركة على شبكة الطرق كلها لحساب المسار دون تقريب خاطئ
+function findNearestRoadSegmentPoint(worldPos) {
+  let bestSeg = allRoadSegmentsForRendering[0];
+  let bestT = 0;
+  let bestSq = Infinity;
+  for (const seg of allRoadSegmentsForRendering) {
+    const t = findClosestSegmentT(seg, worldPos);
+    const pt = sampleSegmentPointAt(seg, t);
+    const sq = pt.distanceToSquared(worldPos);
+    if (sq < bestSq) {
+      bestSq = sq;
+      bestSeg = seg;
+      bestT = t;
+    }
+  }
+  return { segment: bestSeg, t: bestT, distSq: bestSq };
+}
+
+function getIncidentRoadTarget(incident) {
+  if (incident.segment && incident.segmentT !== null) {
+    return { segment: incident.segment, t: incident.segmentT };
+  }
+  if (incident.ringT !== null) {
+    const n = ringNodes.length;
+    const normT = ((incident.ringT % 1) + 1) % 1;
+    const segIdx = Math.floor(normT * n) % n;
+    const localT = normT * n - segIdx;
+    return { segment: allRoadSegmentsForRendering[segIdx], t: localT };
+  }
+  return null;
+}
+
+function findPathFromWorldPosToNode(worldPos, goalNodeId) {
+  const startPose = findNearestRoadSegmentPoint(worldPos);
+  return findPathFromSegmentPoint(startPose.segment, startPose.t, goalNodeId);
+}
+
+function findPathFromWorldPosToIncident(worldPos, incident) {
+  const startPose = findNearestRoadSegmentPoint(worldPos);
+  const sSeg = startPose.segment;
+  const sT = startPose.t;
+  const target = getIncidentRoadTarget(incident);
+
+  if (target) {
+    if (sSeg === target.segment) {
+      const raw = sampleSegmentSubPolyline(sSeg, sT, target.t);
+      return {
+        waypoints: applyLaneOffset(raw, 1.65),
+        totalDistance: computePolylineLength(raw)
+      };
+    }
+    const arcA = sampleSegmentSubPolyline(sSeg, sT, 0);
+    const arcB = sampleSegmentSubPolyline(sSeg, sT, 1);
+    const tailA = findPathToSegmentPoint(sSeg.fromId, target.segment, target.t);
+    const tailB = findPathToSegmentPoint(sSeg.toId, target.segment, target.t);
+
+    const lenA = tailA ? computePolylineLength(arcA) + tailA.totalDistance : Infinity;
+    const lenB = tailB ? computePolylineLength(arcB) + tailB.totalDistance : Infinity;
+    const useA = lenA <= lenB;
+    const headLane = applyLaneOffset(useA ? arcA : arcB, 1.65);
+    const tailWaypoints = (useA ? tailA : tailB).waypoints;
+    return {
+      waypoints: [...headLane, ...tailWaypoints.slice(1)],
+      totalDistance: useA ? lenA : lenB
+    };
+  }
+
+  return findPathFromSegmentPoint(sSeg, sT, incident.nodeId);
 }
 
 // ============================================================================
@@ -1630,16 +1700,14 @@ function setHospitalConfig(newCount, bedsPerHosp) {
 
   allHospitals.forEach((h, idx) => {
     h.active = idx < count;
-    const prevMax = h.maxCapacity;
     h.maxCapacity = beds;
-    const occupied = Math.max(0, prevMax - h.availableCapacity);
-    h.availableCapacity = Math.max(0, beds - occupied);
+    h.availableCapacity = Math.max(0, beds - h.dischargeTimers.length);
     if (h.model) {
       h.model.visible = h.active;
     }
   });
 
-  // إعادة توجيه أي سيارة متجهة حالياً إلى مستشفى تم تعطيله
+  // إعادة توجيه أي سيارة متجهة حالياً إلى مستشفى تم تعطيله من موقعها الفعلي على الطريق
   ambulances.forEach((amb) => {
     if (amb.state === 'en_route_hospital' && amb.assignedHospital && !amb.assignedHospital.active && amb.assignedSlot) {
       const inc = amb.assignedSlot.incident;
@@ -1648,8 +1716,7 @@ function setHospitalConfig(newCount, bedsPerHosp) {
         amb.assignedHospital = hospMatch.hospital;
         amb.destinationText = `${hospMatch.hospital.nameEn} · ${hospMatch.hospital.nameAr}`;
         amb.assignedSlot.status = `En Route to ${hospMatch.hospital.nameEn}`;
-        const nearNode = getNearestNodeId(amb.position);
-        const reroute = findShortestRoadPath(nearNode, hospMatch.hospital.nodeId);
+        const reroute = findPathFromWorldPosToNode(amb.position, hospMatch.hospital.nodeId);
         if (reroute) {
           amb.waypoints = [amb.position.clone(), ...reroute.waypoints];
           amb.waypointIndex = 1;
@@ -1723,6 +1790,8 @@ const simStats = {
   normalCases: 0,
   totalResponseTime: 0,
   respondedCount: 0,
+  totalActiveTime: 0,
+  totalFleetTime: 0,
   missionLog: []
 };
 
@@ -1940,13 +2009,18 @@ function createEmergencyIncident(options = {}) {
   else simStats.normalCases += 1;
 
   // Dispatch 1 ambulance per injured patient; excess patients wait in the queue
+  const initialScaleBucket = isScaledConfigActive() ? 'after' : 'before';
+  const initialScaleLabel = `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
+  const initialDispatchMode = dispatchMode;
   for (let p = 1; p <= totalPatients; p++) {
     const slot = {
       slotId: `${id}-P${p}`,
       patientNumber: p,
       incident,
       classification,
-      dispatchStrategy: dispatchMode,
+      dispatchStrategy: initialDispatchMode,
+      scaleBucket: initialScaleBucket,
+      scaleConfigLabel: initialScaleLabel,
       createdAt: simTime,
       assignedAmbulanceId: null,
       status: 'Waiting for Ambulance'
@@ -1980,7 +2054,7 @@ function getRouteToIncident(fromNodeId, incident) {
   return findShortestRoadPath(fromNodeId, incident.nodeId);
 }
 
-// اختيار أقرب سيارة إسعاف متاحة أو في طريق العودة بناءً على مسافة شبكة الطرق الحقيقية
+// اختيار أقرب سيارة إسعاف متاحة أو في طريق العودة بناءً على موقعها الفعلي على شبكة الطرق
 function findNearestAvailableAmbulance(incident) {
   let bestAmb = null;
   let bestPath = null;
@@ -1988,7 +2062,10 @@ function findNearestAvailableAmbulance(incident) {
 
   for (const amb of ambulances) {
     if (amb.state !== 'available' && amb.state !== 'returning') continue;
-    const path = getRouteToIncident(amb.currentNodeId, incident);
+    const path =
+      amb.state === 'returning'
+        ? findPathFromWorldPosToIncident(amb.position, incident)
+        : getRouteToIncident(amb.currentNodeId, incident);
     if (path && path.totalDistance < bestDist) {
       bestDist = path.totalDistance;
       bestAmb = amb;
@@ -2039,7 +2116,6 @@ function assignAmbulanceToSlot(ambulance, slot, path) {
   ambulance.waypoints = [ambulance.position.clone(), ...path.waypoints];
   ambulance.waypointIndex = 1;
 
-  slot.dispatchStrategy = dispatchMode;
   slot.status = `Assigned to ${ambulance.labelTitle}`;
   slot.assignedAmbulanceId = ambulance.id;
 
@@ -2054,7 +2130,7 @@ function tryDispatchSlot(slot) {
   return true;
 }
 
-// ميزة التوجيه الذكي: تحويل سيارة متجهة لحالة عادية (NORMAL) لتنقذ حالة حرجة (CRITICAL) فوراً
+// ميزة التوجيه الذكي: تحويل سيارة متجهة لحالة عادية (NORMAL) لتنقذ حالة حرجة (CRITICAL) فوراً من موقعها الفعلي
 function tryPreemptNormalForCritical(criticalSlot) {
   let bestAmb = null;
   let bestPath = null;
@@ -2066,7 +2142,7 @@ function tryPreemptNormalForCritical(criticalSlot) {
       amb.assignedSlot &&
       amb.assignedSlot.classification === 'NORMAL'
     ) {
-      const path = getRouteToIncident(amb.currentNodeId, criticalSlot.incident);
+      const path = findPathFromWorldPosToIncident(amb.position, criticalSlot.incident);
       if (path && path.totalDistance < bestDist) {
         bestDist = path.totalDistance;
         bestAmb = amb;
@@ -2139,6 +2215,7 @@ function advanceAmbulances(dt) {
   for (const amb of ambulances) {
     if (amb.state !== 'available' && amb.state !== 'returning') {
       amb.activeTimeAccum += dt;
+      simStats.totalActiveTime += dt;
     }
 
     if (amb.state !== 'available') {
@@ -2224,8 +2301,8 @@ function advanceAmbulances(dt) {
 }
 
 function lerpAngle(a, b, t) {
-  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
-  if (diff < -Math.PI) diff += Math.PI * 2;
+  const twoPi = Math.PI * 2;
+  const diff = ((((b - a + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
   return a + diff * t;
 }
 
@@ -2246,11 +2323,12 @@ function onAmbulanceArrived(amb) {
       comparisonStats[modeKey].criticalTime += responseSeconds;
     }
 
-    // تسجيل زمن الاستجابة في مقارنة التوسع (قبل vs بعد زيادة الإسعاف والمستشفيات)
-    const scaleKey = isScaledConfigActive() ? 'after' : 'before';
+    // تسجيل زمن الاستجابة في مقارنة التوسع حسب حالة الأسطول والمستشفيات وقت نشوء البلاغ
+    const scaleKey = slot.scaleBucket || (isScaledConfigActive() ? 'after' : 'before');
     scaleComparisonStats[scaleKey].responseCount += 1;
     scaleComparisonStats[scaleKey].responseTime += responseSeconds;
-    scaleComparisonStats[scaleKey].configLabel = `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
+    scaleComparisonStats[scaleKey].configLabel =
+      slot.scaleConfigLabel || `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
     slot.scaleBucket = scaleKey;
 
     amb.state = 'picking_up';
@@ -2267,14 +2345,15 @@ function onAmbulanceArrived(amb) {
     const missionScaleKey = slot.scaleBucket || (isScaledConfigActive() ? 'after' : 'before');
     scaleComparisonStats[missionScaleKey].missionCount += 1;
     scaleComparisonStats[missionScaleKey].missionTime += totalMissionSeconds;
-    scaleComparisonStats[missionScaleKey].configLabel = `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
+    scaleComparisonStats[missionScaleKey].configLabel =
+      slot.scaleConfigLabel || `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
 
-    // Deduct 1 hospital bed per patient delivered
+    // Deduct 1 hospital bed per patient delivered and maintain exact occupied invariant
     if (hosp) {
       hosp.receivedCases += 1;
       if (hosp.availableCapacity > 0) {
-        hosp.availableCapacity -= 1;
         hosp.dischargeTimers.push(36);
+        hosp.availableCapacity = Math.max(0, hosp.maxCapacity - hosp.dischargeTimers.length);
       }
     }
 
@@ -2322,17 +2401,19 @@ function onAmbulanceArrived(amb) {
   }
 }
 
-// محاكاة تعافي المرضى داخل المستشفيات وإعادة تحرير الأسرة المشغولة بمرور الوقت
+// محاكاة تعافي المرضى داخل المستشفيات وإعادة تحرير الأسرة المشغولة بدقة
 function updateHospitalDischarges(dt) {
   for (const hosp of allHospitals) {
+    let changed = false;
     for (let i = hosp.dischargeTimers.length - 1; i >= 0; i--) {
       hosp.dischargeTimers[i] -= dt;
       if (hosp.dischargeTimers[i] <= 0) {
         hosp.dischargeTimers.splice(i, 1);
-        if (hosp.availableCapacity < hosp.maxCapacity) {
-          hosp.availableCapacity += 1;
-        }
+        changed = true;
       }
+    }
+    if (changed) {
+      hosp.availableCapacity = Math.max(0, hosp.maxCapacity - hosp.dischargeTimers.length);
     }
   }
 }
@@ -2943,9 +3024,8 @@ function refreshDashboardUI() {
     ui.resAvgResponse.textContent = '--';
   }
 
-  if (simTime > 0.5) {
-    const totalActiveAmbTime = ambulances.reduce((sum, a) => sum + a.activeTimeAccum, 0);
-    const pct = Math.min(100, Math.round((totalActiveAmbTime / (ambulances.length * simTime)) * 100));
+  if (simStats.totalFleetTime > 0.5) {
+    const pct = Math.min(100, Math.round((simStats.totalActiveTime / simStats.totalFleetTime) * 100));
     ui.resUtilization.textContent = `${pct}%`;
   } else {
     ui.resUtilization.textContent = '0%';
@@ -3069,6 +3149,8 @@ ui.btnReset.addEventListener('click', () => {
   simStats.normalCases = 0;
   simStats.totalResponseTime = 0;
   simStats.respondedCount = 0;
+  simStats.totalActiveTime = 0;
+  simStats.totalFleetTime = 0;
   simStats.missionLog.length = 0;
 
   allHospitals.forEach((h) => {
@@ -3646,6 +3728,7 @@ function tick(now = performance.now()) {
   if (isRunning) {
     const simDt = realDt * simSpeed;
     simTime += simDt;
+    simStats.totalFleetTime += ambulances.length * simDt;
 
     autoIncidentCooldown -= simDt;
     if (autoIncidentCooldown <= 0) {
