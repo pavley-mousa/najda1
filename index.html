@@ -4,122 +4,143 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NAJDA — Cairo Ring Road 3D Emergency Simulation</title>
+    <title>NAJDA — Cairo Emergency Response Simulator</title>
     <meta
       name="description"
-      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo's Ring Road using HTML, CSS, Vanilla JavaScript, and Three.js."
+      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo using HTML, CSS, Vanilla JavaScript, and Three.js."
     />
-    <meta property="og:title" content="NAJDA — Cairo Ring Road 3D Emergency Simulation" />
+    <meta property="og:title" content="NAJDA — Cairo Emergency Response Simulator" />
     <meta
       property="og:description"
-      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo's Ring Road using HTML, CSS, Vanilla JavaScript, and Three.js."
+      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo using HTML, CSS, Vanilla JavaScript, and Three.js."
     />
     <meta property="og:type" content="website" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- الهيكل الرئيسي للتطبيق: يقسم الشاشة إلى قائمة جانبية يسارية + مساحة عمل رئيسية -->
+    <!-- الهيكل الرئيسي: شريط جانبي كحلي داكن + مساحة عمل فاتحة واضحة مستوحاة من لوحة قيادة الطوارئ -->
     <div class="app-shell">
-      <!-- القائمة الجانبية (Sidebar): شعار نجدة، أزرار التنقل بين الأقسام، ودليل ألوان الطوارئ -->
+      <!-- القائمة الجانبية (Sidebar): الشعار، روابط التنقل، مؤشر وقت المحاكاة، ودليل التصنيفات -->
       <aside class="sidebar" aria-label="Primary Navigation">
-        <div class="brand-block">
-          <div class="brand-mark" aria-hidden="true">
-            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <rect x="2" y="2" width="32" height="32" rx="8" fill="#16284C" stroke="#3B82F6" stroke-width="1.5" />
-              <circle cx="18" cy="18" r="10" stroke="#60A5FA" stroke-width="2" stroke-dasharray="4 2" />
-              <path d="M18 11V25M11 18H25" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
-            </svg>
+        <div class="sidebar-top">
+          <div class="brand-block">
+            <div class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="2" y="2" width="36" height="36" rx="10" fill="#1E3A5F" stroke="#60A5FA" stroke-width="1.5" />
+                <path d="M20 9V31M9 20H31" stroke="#60A5FA" stroke-opacity="0.32" stroke-width="4" stroke-linecap="round" />
+                <path
+                  d="M7 21H13L16 14L20 27L24 17L27 21H33"
+                  stroke="#FFFFFF"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <div class="brand-text">
+              <span class="brand-title">NAJDA</span>
+              <span class="brand-subtitle">Cairo Emergency Ops</span>
+            </div>
           </div>
-          <div class="brand-text">
-            <span class="brand-title">NAJDA</span>
-            <span class="brand-subtitle">Cairo Ring Road · الطريق الدائري</span>
-          </div>
+
+          <nav class="sidebar-nav">
+            <button type="button" class="nav-btn active" data-section="command">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M3 9.5L10 3.5L17 9.5V16.5H12.5V12H7.5V16.5H3V9.5Z" stroke-linejoin="round" />
+              </svg>
+              <span>Command Center</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-section="map">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M10 17.5C10 17.5 15.5 12.6 15.5 8.5C15.5 5.46 13.04 3 10 3C6.96 3 4.5 5.46 4.5 8.5C4.5 12.6 10 17.5 10 17.5Z" />
+                <circle cx="10" cy="8.5" r="2" />
+              </svg>
+              <span>Live Operations Map</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-section="ambulances">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <rect x="2.5" y="6" width="11" height="8" rx="1.5" />
+                <path d="M13.5 8.5H16.2L18 11V14H13.5V8.5Z" />
+                <circle cx="6" cy="14.5" r="1.5" />
+                <circle cx="15" cy="14.5" r="1.5" />
+              </svg>
+              <span>Ambulances</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-section="hospitals">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+                <path d="M10 6.5V13.5M6.5 10H13.5" stroke-linecap="round" />
+              </svg>
+              <span>Hospital Network</span>
+            </button>
+
+            <button type="button" class="nav-btn" data-section="results">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <path d="M4 15V10M9 15V5M14 15V8M17 15H3" stroke-linecap="round" />
+              </svg>
+              <span>Simulation &amp; Results</span>
+            </button>
+
+            <button type="button" id="btn-open-tour" class="nav-btn nav-btn-tour">
+              <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M10 9V14M10 6.5H10.01" stroke-linecap="round" />
+              </svg>
+              <span>Presentation Tour</span>
+            </button>
+          </nav>
         </div>
 
-        <!-- أزرار التنقل الرئيسية بين شاشات النظام -->
-        <nav class="sidebar-nav">
-          <button type="button" class="nav-btn active" data-section="command">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
-              <rect x="3" y="3" width="6" height="6" rx="1.5" />
-              <rect x="11" y="3" width="6" height="6" rx="1.5" />
-              <rect x="3" y="11" width="6" height="6" rx="1.5" />
-              <rect x="11" y="11" width="6" height="6" rx="1.5" />
-            </svg>
-            <span>Command Center</span>
-          </button>
-
-          <button type="button" class="nav-btn" data-section="map">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
-              <circle cx="10" cy="10" r="6.5" />
-              <path d="M10 3.5V16.5M3.5 10H16.5" stroke-opacity="0.45" />
-            </svg>
-            <span>3D Ring Road Map</span>
-          </button>
-
-          <button type="button" class="nav-btn" data-section="ambulances">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
-              <rect x="2.5" y="6" width="11" height="8" rx="1.5" />
-              <path d="M13.5 8.5H16.2L18 11V14H13.5V8.5Z" />
-              <circle cx="6" cy="14.5" r="1.5" />
-              <circle cx="15" cy="14.5" r="1.5" />
-            </svg>
-            <span>Ambulances</span>
-          </button>
-
-          <button type="button" class="nav-btn" data-section="hospitals">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
-              <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
-              <path d="M10 6.5V13.5M6.5 10H13.5" stroke-linecap="round" />
-            </svg>
-            <span>Hospitals</span>
-          </button>
-
-          <button type="button" class="nav-btn" data-section="results">
-            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
-              <path d="M4 15V10M9 15V5M14 15V8M17 15H3" stroke-linecap="round" />
-            </svg>
-            <span>Simulation Results</span>
-          </button>
-        </nav>
-
-        <!-- تذييل القائمة الجانبية: دليل ألوان وتصنيفات الحالات (حرج / عاجل / عادي / متاح) -->
         <div class="sidebar-footer">
-          <div class="legend-title">Emergency Classification</div>
+          <div class="legend-title">Severity Scale</div>
           <ul class="legend-list">
             <li class="legend-item">
               <span class="swatch swatch-critical"></span>
               <span>Critical</span>
-              <span class="legend-tag">Priority 1</span>
+              <span class="legend-tag">P1</span>
             </li>
             <li class="legend-item">
               <span class="swatch swatch-urgent"></span>
               <span>Urgent</span>
-              <span class="legend-tag">Priority 2</span>
+              <span class="legend-tag">P2</span>
             </li>
             <li class="legend-item">
               <span class="swatch swatch-normal"></span>
               <span>Normal</span>
-              <span class="legend-tag">Priority 3</span>
+              <span class="legend-tag">P3</span>
             </li>
             <li class="legend-item">
               <span class="swatch swatch-available"></span>
               <span>Available</span>
-              <span class="legend-tag">Standby</span>
+              <span class="legend-tag">Ready</span>
             </li>
           </ul>
-          <div class="region-note">Greater Cairo Sector · الطريق الدائري</div>
+
+          <div class="sidebar-time-box">
+            <span class="sidebar-time-label">Simulation Time</span>
+            <div class="sidebar-time-row">
+              <svg class="time-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+                <circle cx="10" cy="10" r="7" />
+                <path d="M10 6V10L12.8 11.8" stroke-linecap="round" />
+              </svg>
+              <span id="sidebar-sim-clock" class="sidebar-time-val mono-num">00:00</span>
+            </div>
+          </div>
         </div>
       </aside>
 
-      <!-- مساحة العمل الرئيسية: تضم شريط التحكم العلوي، شريط الإحصائيات، والخريطة مع لوحة التفاصيل -->
+      <!-- مساحة العمل الرئيسية -->
       <div class="main-workspace">
-        <!-- الشريط العلوي (Topbar): عنوان القسم، ساعة المحاكاة، وأزرار التشغيل والسرعة والتوجيه -->
+        <!-- الشريط العلوي (Topbar): عنوان الشاشة، حالة التشغيل، وأدوات التحكم المباشر -->
         <header class="topbar">
           <div class="topbar-title-group">
             <h1 id="view-title" class="view-title">Command Center</h1>
@@ -136,10 +157,10 @@
               Start Simulation
             </button>
             <button type="button" id="btn-pause" class="ctrl-btn" disabled>
-              Pause Simulation
+              Pause
             </button>
             <button type="button" id="btn-reset" class="ctrl-btn">
-              Reset Simulation
+              Reset
             </button>
 
             <div class="composer-anchor">
@@ -147,7 +168,7 @@
                 Generate Emergency
               </button>
 
-              <!-- نافذة إنشاء حادث مخصص: تحديد عدد المصابين، نوع الإصابة، التصنيف، والموقع على الدائري -->
+              <!-- نافذة إنشاء حادث مخصص على كامل خريطة القاهرة والجيزة -->
               <div id="incident-composer" class="incident-composer hidden" role="dialog" aria-label="Create Emergency Incident">
                 <div class="composer-header">
                   <span>New Emergency Incident</span>
@@ -155,7 +176,7 @@
                 </div>
 
                 <div class="composer-field">
-                  <label for="input-injured-count">Number of Injured Patients</label>
+                  <label for="input-injured-count">Number of Injured Patients (1–100)</label>
                   <input type="number" id="input-injured-count" min="1" max="100" value="2" />
                 </div>
 
@@ -205,7 +226,6 @@
               </div>
             </div>
 
-            <!-- زر موجة الازدحام لاختبار الطابور والأولوية، وأزرار تبديل خوارزمية التوجيه (ذكي مقابل تقليدي) -->
             <button type="button" id="btn-busy-wave" class="ctrl-btn" title="Spawn 6 mixed incidents to test queue priority and preemption">
               Busy Wave (6)
             </button>
@@ -214,8 +234,6 @@
               <button type="button" class="strategy-btn active" data-mode="smart">Smart Priority</button>
               <button type="button" class="strategy-btn" data-mode="fifo">Standard FIFO</button>
             </div>
-
-            <!-- أزرار سرعة المحاكاة (1x / 2x / 3x) وزر إعادة ضبط الكاميرا -->
 
             <div class="speed-group" role="group" aria-label="Simulation Speed">
               <button type="button" class="speed-btn active" data-speed="1">1x</button>
@@ -226,51 +244,84 @@
             <button type="button" id="btn-reset-camera" class="ctrl-btn">
               Reset Camera
             </button>
-
-            <!-- زر فتح الدليل التفاعلي لشرح أقسام المحاكاة خطوة بخطوة بالعربي والإنجليزي -->
-            <button type="button" id="btn-open-tour" class="ctrl-btn ctrl-tour">
-              Presentation Tour
-            </button>
           </div>
         </header>
 
-        <!-- شريط المؤشرات والإحصائيات الحية (KPIs): إجمالي الحوادث، المصابون، السيارات، الحالات الحرجة، المكتملة، والانتظار -->
-        <section class="stats-strip" aria-label="Live Dispatch Statistics">
-          <div class="stat-cell">
-            <span class="stat-label">Total Incidents</span>
-            <span id="stat-total" class="stat-value mono-num">0</span>
+        <!-- شريط بطاقات المؤشرات الأربع الملونة بلطف (KPI Summary Cards) -->
+        <section id="stats-strip" class="stats-strip" aria-label="Live Dispatch Statistics">
+          <div class="kpi-card kpi-rose">
+            <div class="kpi-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 4V2M5.6 6.6L4.2 5.2M18.4 6.6L19.8 5.2M6 17H18L16.8 10.5C16.4 8.5 14.5 7 12 7C9.5 7 7.6 8.5 7.2 10.5L6 17ZM4 20H20" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div class="kpi-body">
+              <span id="stat-total" class="kpi-value mono-num">0</span>
+              <span class="kpi-label">Total Incidents</span>
+              <span class="kpi-sub">Active now: <strong id="stat-active-inc-note" class="mono-num">0</strong></span>
+            </div>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">Total Injured</span>
-            <span id="stat-patients" class="stat-value mono-num">0</span>
+
+          <div class="kpi-card kpi-mint">
+            <div class="kpi-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="7" width="13" height="10" rx="2" />
+                <path d="M15 10H19L22 13.5V17H15V10ZM8.5 10V14M6.5 12H10.5" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="6.5" cy="17.5" r="1.5" />
+                <circle cx="18" cy="17.5" r="1.5" />
+              </svg>
+            </div>
+            <div class="kpi-body">
+              <span class="kpi-value mono-num"><span id="stat-avail-amb">4</span></span>
+              <span class="kpi-label">Ambulances Ready</span>
+              <span class="kpi-sub">Active missions: <strong id="stat-active-amb" class="mono-num">0</strong></span>
+            </div>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">Active / Avail Units</span>
-            <span class="stat-value mono-num"><span id="stat-active-amb">0</span> / <span id="stat-avail-amb">4</span></span>
+
+          <div class="kpi-card kpi-sky">
+            <div class="kpi-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 17V9M3 13H21V17M21 17V12C21 10.9 20.1 10 19 10H12V13" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="7.5" cy="9.5" r="1.8" />
+              </svg>
+            </div>
+            <div class="kpi-body">
+              <span id="stat-patients" class="kpi-value mono-num">0</span>
+              <span class="kpi-label">Total Injured</span>
+              <span class="kpi-sub">Waiting queue: <strong id="stat-waiting" class="mono-num">0</strong></span>
+            </div>
           </div>
-          <div class="stat-cell">
-            <span class="stat-label">Critical Cases</span>
-            <span id="stat-critical" class="stat-value stat-critical-text mono-num">0</span>
-          </div>
-          <div class="stat-cell">
-            <span class="stat-label">Completed Missions</span>
-            <span id="stat-completed" class="stat-value stat-normal-text mono-num">0</span>
-          </div>
-          <div class="stat-cell">
-            <span class="stat-label">Waiting Queue</span>
-            <span id="stat-waiting" class="stat-value stat-urgent-text mono-num">0</span>
+
+          <div class="kpi-card kpi-amber">
+            <div class="kpi-icon-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M4 20V8L12 4L20 8V20M9 20V14H15V20M12 8V11M10.5 9.5H13.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div class="kpi-body">
+              <span id="stat-completed" class="kpi-value mono-num">0</span>
+              <span class="kpi-label">Completed Missions</span>
+              <span class="kpi-sub">Critical cases: <strong id="stat-critical" class="mono-num">0</strong></span>
+            </div>
           </div>
         </section>
 
-        <!-- تقسيم الشاشة الأساسي: الخريطة ثلاثية الأبعاد (الجزء الأكبر) + لوحة التفاصيل الجانبية -->
-        <div class="content-split">
-          <!-- حاوية خريطة الطريق الدائري ثلاثية الأبعاد (Three.js Canvas + طبقة الملصقات الطافية) -->
-          <main class="map-stage" aria-label="3D Cairo Ring Road Map">
+        <!-- جسم مساحة العمل: يبدل بذكاء بين وضع الخريطة + اللوحة الجانبية أو الشاشات الكاملة للمستشفيات والنتائج -->
+        <div id="content-split" class="content-split" data-view="command">
+          <!-- خريطة العمليات ثلاثية الأبعاد (Command Center + Live Operations Map) -->
+          <main class="map-stage" aria-label="3D Cairo Operations Map">
             <div id="map-viewport" class="map-viewport">
               <canvas id="three-canvas"></canvas>
               <div id="labels-layer" class="labels-layer"></div>
 
-              <!-- شريط تتبع سيارة الإسعاف: يظهر عند الضغط على سيارة لمتابعتها بالكاميرا لحظياً -->
+              <!-- أزرار التحكم بالتكبير والتصغير والتوسيط أعلى يسار الخريطة -->
+              <div class="map-zoom-controls" aria-label="Map Zoom Controls">
+                <button type="button" id="btn-map-zoom-in" class="zoom-btn" title="Zoom In">+</button>
+                <button type="button" id="btn-map-zoom-out" class="zoom-btn" title="Zoom Out">−</button>
+                <button type="button" id="btn-map-center" class="zoom-btn" title="Center Cairo Ring Road">⌖</button>
+              </div>
+
+              <!-- شريط تتبع سيارة الإسعاف بالكاميرا -->
               <div id="follow-banner" class="follow-banner hidden">
                 <span id="follow-banner-text">Tracking AMBULANCE 01</span>
                 <button type="button" id="btn-exit-follow" class="map-mini-btn">
@@ -278,7 +329,44 @@
                 </button>
               </div>
 
-              <!-- شريط أدوات التفاعل المباشر مع الخريطة: تفعيل النقر على الدائري لإنشاء حادث وإخفاء/إظهار أسماء المناطق -->
+              <!-- بطاقة تركيز المستشفى على الخريطة الحية (تظهر في تبويب Live Operations Map) -->
+              <div id="map-hospital-focus-card" class="map-hosp-card hidden" aria-label="Hospital Live Focus">
+                <div class="map-hosp-head">
+                  <div class="map-hosp-title-wrap">
+                    <span class="map-hosp-badge">H</span>
+                    <div>
+                      <div id="map-hosp-name" class="map-hosp-name">Kasr Al-Ainy Hospital</div>
+                      <div id="map-hosp-area" class="map-hosp-sub">Central Cairo</div>
+                    </div>
+                  </div>
+                  <span id="map-hosp-status" class="status-pill status-normal">Normal</span>
+                </div>
+
+                <div class="map-hosp-metrics">
+                  <div class="map-hosp-row">
+                    <span>Available Beds</span>
+                    <strong id="map-hosp-beds" class="mono-num">10 / 10</strong>
+                  </div>
+                  <div class="map-hosp-row">
+                    <span>Current Load</span>
+                    <strong id="map-hosp-load" class="mono-num">0%</strong>
+                  </div>
+                  <div class="map-hosp-row">
+                    <span>Received Cases</span>
+                    <strong id="map-hosp-received" class="mono-num">0</strong>
+                  </div>
+                </div>
+
+                <div class="map-hosp-actions">
+                  <div class="map-hosp-pager">
+                    <button type="button" id="btn-map-hosp-prev" class="map-mini-btn" aria-label="Previous Hospital">‹</button>
+                    <button type="button" id="btn-map-hosp-next" class="map-mini-btn" aria-label="Next Hospital">›</button>
+                  </div>
+                  <button type="button" id="btn-map-hosp-focus" class="ctrl-btn ctrl-tour">Focus in 3D</button>
+                </div>
+              </div>
+
+              <!-- شريط أدوات الخريطة ودليل الألوان السفلي -->
               <div class="map-overlay-bottom-left">
                 <button type="button" id="btn-place-mode" class="map-mini-btn map-place-btn">
                   Click Road to Spawn: Off
@@ -308,10 +396,14 @@
                 <button type="button" id="btn-toggle-labels" class="map-mini-btn">
                   Hide Road Labels
                 </button>
-                <span class="camera-hint">Drag: Rotate · Click Ambulance: Follow</span>
+                <span class="map-legend-inline">
+                  <span><i class="swatch swatch-normal"></i> Normal</span>
+                  <span><i class="swatch swatch-urgent"></i> Urgent</span>
+                  <span><i class="swatch swatch-critical"></i> Critical</span>
+                </span>
               </div>
 
-              <!-- شريط تنبيه يظهر فقط عند وجود مصابين في طابور الانتظار -->
+              <!-- تنبيه طابور الانتظار -->
               <div id="queue-banner" class="queue-banner hidden">
                 <span class="queue-banner-label">Patients in Queue:</span>
                 <span id="queue-banner-count" class="mono-num">0</span>
@@ -319,11 +411,49 @@
             </div>
           </main>
 
-          <!-- لوحة التفاصيل الجانبية (Inspector): تتغير محتوياتها حسب القسم المختار من القائمة الجانبية -->
+          <!-- لوحة التفاصيل والتحليلات (تعمل كشريط جانبي في Command Center وكصفحة كاملة في Ambulances / Hospitals / Results) -->
           <aside id="inspector-panel" class="inspector-panel" aria-label="Dispatch Details">
-            <!-- اللوحة 1: مركز القيادة (عرض سيارات الإسعاف الـ 4 + قائمة الحوادث النشطة والمنتظرة) -->
+            <!-- 1. لوحة Command Center الجانبية -->
             <div id="panel-command" class="inspector-view active">
-              <div class="panel-section">
+              <!-- بطاقة الرسم الدائري لنسب الحوادث (Live Incident Overview Donut) -->
+              <div class="ui-card">
+                <div class="section-head">
+                  <h2>Incident Overview</h2>
+                  <span class="section-sub">Severity Breakdown</span>
+                </div>
+                <div class="donut-layout">
+                  <div id="cmd-donut-wrap" class="donut-svg-wrap" aria-label="Incident Severity Chart"></div>
+                  <div class="donut-legend">
+                    <div class="donut-legend-row">
+                      <span class="swatch swatch-critical"></span>
+                      <span class="donut-legend-name">Critical</span>
+                      <strong id="cmd-cnt-crit" class="mono-num">0 (0%)</strong>
+                    </div>
+                    <div class="donut-legend-row">
+                      <span class="swatch swatch-urgent"></span>
+                      <span class="donut-legend-name">Urgent</span>
+                      <strong id="cmd-cnt-urg" class="mono-num">0 (0%)</strong>
+                    </div>
+                    <div class="donut-legend-row">
+                      <span class="swatch swatch-normal"></span>
+                      <span class="donut-legend-name">Normal</span>
+                      <strong id="cmd-cnt-norm" class="mono-num">0 (0%)</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- سجل الأحداث الفورية المختصر -->
+              <div class="ui-card">
+                <div class="section-head">
+                  <h2>Event Feed</h2>
+                  <button type="button" class="text-action-btn js-open-results">View All →</button>
+                </div>
+                <div id="cmd-event-feed" class="event-feed-list"></div>
+              </div>
+
+              <!-- قائمة سيارات الإسعاف والحوادث النشطة -->
+              <div class="ui-card">
                 <div class="section-head">
                   <h2>Ambulance Fleet</h2>
                   <span class="section-sub">Click Follow to track in 3D</span>
@@ -331,7 +461,7 @@
                 <div id="ambulance-list" class="ambulance-list"></div>
               </div>
 
-              <div class="panel-section">
+              <div class="ui-card">
                 <div class="section-head">
                   <h2>Active &amp; Waiting Incidents</h2>
                   <span id="active-incident-count" class="section-sub mono-num">0 active</span>
@@ -340,95 +470,133 @@
               </div>
             </div>
 
-            <!-- اللوحة 2: عرض تفاصيل أسطول سيارات الإسعاف بالكامل مع حقل التحكم في عدد السيارات -->
-            <div id="panel-ambulances" class="inspector-view">
-              <div class="panel-section">
-                <div class="section-head">
-                  <h2>Fleet Dispatch Status</h2>
-                  <span id="amb-fleet-badge" class="section-sub mono-num">4 Units</span>
+            <!-- 2. شاشة أسطول سيارات الإسعاف الكاملة (1–12 سيارة) -->
+            <div id="panel-ambulances" class="inspector-view full-page-view">
+              <div class="page-header-row">
+                <div>
+                  <h2 class="page-heading">Ambulance Fleet Management</h2>
+                  <p class="page-subheading">Scale active response units (1–12) and track live telemetry across Greater Cairo.</p>
+                </div>
+                <span id="amb-fleet-badge" class="status-pill status-blue mono-num">4 Units</span>
+              </div>
+
+              <div class="config-card">
+                <div class="config-row">
+                  <label for="input-ambulance-count" class="config-label">Active Ambulances on Map (1–12)</label>
+                  <div class="config-input-group">
+                    <input type="number" id="input-ambulance-count" class="mono-num" min="1" max="12" value="4" />
+                    <button type="button" id="btn-apply-ambulances" class="ctrl-btn ctrl-tour">Apply Fleet Size</button>
+                  </div>
+                </div>
+                <div class="config-hint-row">
+                  <span>Baseline: 4 units · Add ambulances to eliminate queue delays and compare Before vs. After in Results.</span>
+                  <button type="button" class="text-action-btn js-open-results">View Scaling Comparison →</button>
+                </div>
+              </div>
+
+              <div id="ambulance-list-full" class="ambulance-grid-full"></div>
+            </div>
+
+            <!-- 3. شاشة شبكة المستشفيات الكاملة (Hospital Network Screen) -->
+            <div id="panel-hospitals" class="inspector-view full-page-view">
+              <div class="page-header-row">
+                <div>
+                  <h2 class="page-heading">Greater Cairo Hospital Network</h2>
+                  <p class="page-subheading">Configure active trauma centers (1–6) and emergency bed capacity (5–25 per center).</p>
+                </div>
+                <span id="hosp-count-badge" class="status-pill status-normal mono-num">3 Active Centers</span>
+              </div>
+
+              <div class="config-card">
+                <div class="config-dual-grid">
+                  <label class="config-field">
+                    <span class="config-label">Active Hospitals (1–6)</span>
+                    <input type="number" id="input-hospital-count" class="mono-num" min="1" max="6" value="3" />
+                  </label>
+                  <label class="config-field">
+                    <span class="config-label">Emergency Beds / Hospital (5–25)</span>
+                    <input type="number" id="input-hospital-beds" class="mono-num" min="5" max="25" value="10" />
+                  </label>
+                  <button type="button" id="btn-apply-hospitals" class="ctrl-btn ctrl-tour config-apply-btn">Apply Network</button>
+                </div>
+                <div class="config-hint-row">
+                  <span>Baseline: 3 hospitals (Kasr Al-Ainy, Maadi, Nasr City) · Activating up to 6 reduces transport times across Giza &amp; North/East Cairo.</span>
+                  <button type="button" class="text-action-btn js-open-results">Compare Times →</button>
+                </div>
+              </div>
+
+              <div id="hospital-list" class="hospital-grid-full"></div>
+
+              <div class="full-two-col">
+                <div class="ui-card">
+                  <div class="section-head">
+                    <h2>Active Triage Breakdown</h2>
+                    <span class="section-sub">Live Incident Severity</span>
+                  </div>
+                  <div id="hosp-triage-bars" class="triage-bars-list"></div>
                 </div>
 
-                <!-- حقل إدخال عدد سيارات الإسعاف على الدائري (من 1 إلى 12 سيارة) -->
-                <div class="config-card">
-                  <div class="config-row">
-                    <label for="input-ambulance-count" class="config-label">Ambulances Count (1–12)</label>
-                    <div class="config-input-group">
-                      <input type="number" id="input-ambulance-count" class="mono-num" min="1" max="12" value="4" />
-                      <button type="button" id="btn-apply-ambulances" class="ctrl-btn ctrl-tour">Apply</button>
+                <div class="ui-card">
+                  <div class="section-head">
+                    <h2>Hospital Load Comparison</h2>
+                    <span class="section-sub">Real-time Occupancy %</span>
+                  </div>
+                  <div id="hosp-load-chart" class="svg-chart-host"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4. شاشة النتائج والمقارنات الرسومية (Simulation & Results Screen) -->
+            <div id="panel-results" class="inspector-view full-page-view">
+              <div class="page-header-row">
+                <div>
+                  <h2 class="page-heading">Simulation &amp; Performance Analytics</h2>
+                  <p class="page-subheading">Real-time strategy evaluation, Before vs. After resource scaling, and dispatch logs.</p>
+                </div>
+                <span class="section-sub">Calculated from live simulation events</span>
+              </div>
+
+              <!-- الصف العلوي: ملخص المؤشرات الـ 4 + رسم خطي لاتجاه زمن الاستجابة -->
+              <div class="results-top-grid">
+                <div class="ui-card">
+                  <div class="section-head">
+                    <h2>Results Summary</h2>
+                    <span class="section-sub">Live Metrics</span>
+                  </div>
+                  <div class="results-grid">
+                    <div class="result-metric">
+                      <span class="result-label">Total Incidents / Injured</span>
+                      <span class="result-val mono-num"><span id="res-total">0</span> / <span id="res-patients">0</span></span>
+                    </div>
+                    <div class="result-metric">
+                      <span class="result-label">Completed Missions</span>
+                      <span id="res-completed" class="result-val mono-num">0</span>
+                    </div>
+                    <div class="result-metric">
+                      <span class="result-label">Avg Response Time</span>
+                      <span id="res-avg-response" class="result-val mono-num">--</span>
+                    </div>
+                    <div class="result-metric">
+                      <span class="result-label">Fleet Utilization</span>
+                      <span id="res-utilization" class="result-val mono-num">0%</span>
                     </div>
                   </div>
-                  <div class="config-hint-row">
-                    <span>Baseline: 4 · Increase to compare response time in Results</span>
-                    <button type="button" class="text-action-btn js-open-results">Compare</button>
-                  </div>
                 </div>
 
-                <div id="ambulance-list-full" class="ambulance-list"></div>
+                <div class="ui-card">
+                  <div class="section-head">
+                    <h2>Response Time Trend</h2>
+                    <span class="section-sub">Smart Priority vs. FIFO (sec)</span>
+                  </div>
+                  <div id="results-trend-svg" class="svg-chart-host"></div>
+                </div>
               </div>
-            </div>
 
-            <!-- اللوحة 3: عرض المستشفيات مع حقول التحكم في عدد المستشفيات وسعة الأسرة -->
-            <div id="panel-hospitals" class="inspector-view">
-              <div class="panel-section">
-                <div class="section-head">
-                  <h2>Greater Cairo Hospitals</h2>
-                  <span id="hosp-count-badge" class="section-sub mono-num">3 Active Centers</span>
-                </div>
-
-                <!-- حقول إدخال عدد المستشفيات النشطة (1–6) وعدد الأسرة لكل مستشفى -->
-                <div class="config-card">
-                  <div class="config-dual-grid">
-                    <label class="config-field">
-                      <span class="config-label">Hospitals (1–6)</span>
-                      <input type="number" id="input-hospital-count" class="mono-num" min="1" max="6" value="3" />
-                    </label>
-                    <label class="config-field">
-                      <span class="config-label">Beds / Hospital</span>
-                      <input type="number" id="input-hospital-beds" class="mono-num" min="5" max="25" value="10" />
-                    </label>
-                    <button type="button" id="btn-apply-hospitals" class="ctrl-btn ctrl-tour config-apply-btn">Apply</button>
-                  </div>
-                  <div class="config-hint-row">
-                    <span>Baseline: 3 · Add hospitals to cut transport time</span>
-                    <button type="button" class="text-action-btn js-open-results">Compare</button>
-                  </div>
-                </div>
-
-                <div id="hospital-list" class="hospital-list"></div>
-              </div>
-            </div>
-
-            <!-- اللوحة 4: نتائج المحاكاة الحية، مقارنة الأداء قبل/بعد التوجيه الذكي، وسجل المهام -->
-            <div id="panel-results" class="inspector-view">
-              <div class="panel-section">
-                <div class="section-head">
-                  <h2>Live Simulation Results</h2>
-                  <span class="section-sub">Calculated from Events</span>
-                </div>
-
-                <div class="results-grid">
-                  <div class="result-metric">
-                    <span class="result-label">Total Incidents / Injured</span>
-                    <span class="result-val mono-num"><span id="res-total">0</span> / <span id="res-patients">0</span></span>
-                  </div>
-                  <div class="result-metric">
-                    <span class="result-label">Completed Missions</span>
-                    <span id="res-completed" class="result-val mono-num">0</span>
-                  </div>
-                  <div class="result-metric">
-                    <span class="result-label">Avg Response Time</span>
-                    <span id="res-avg-response" class="result-val mono-num">--</span>
-                  </div>
-                  <div class="result-metric">
-                    <span class="result-label">Ambulance Utilization</span>
-                    <span id="res-utilization" class="result-val mono-num">0%</span>
-                  </div>
-                </div>
-
-                <!-- قسم مقارنة سرعة الاستجابة بين التوجيه التقليدي (FIFO) والتوجيه الذكي (Smart Priority) -->
+              <!-- صف المقارنات: FIFO مقابل Smart + المقارنة قبل وبعد التوسع -->
+              <div class="full-two-col">
                 <div class="breakdown-block">
                   <div class="comparison-head">
-                    <span class="breakdown-header">Before vs. After Response Comparison</span>
+                    <span class="breakdown-header">Dispatch Strategy: Standard FIFO vs. Smart Priority</span>
                     <button type="button" id="btn-clear-compare" class="text-action-btn">Clear</button>
                   </div>
                   <div class="compare-grid">
@@ -468,7 +636,6 @@
                   </div>
                 </div>
 
-                <!-- قسم مقارنة الوقت قبل وبعد زيادة عدد المستشفيات وسيارات الإسعاف -->
                 <div class="breakdown-block">
                   <div class="comparison-head">
                     <span class="breakdown-header">Before vs. After Fleet &amp; Hospital Scaling</span>
@@ -518,47 +685,53 @@
                     Run incidents at Baseline (4 Amb, 3 Hosp), then increase Ambulances or Hospitals to compare times.
                   </div>
                 </div>
+              </div>
 
+              <!-- الصف السفلي: مخطط الأعمدة للمستشفيات + تفصيل الحالات + سجل المهام -->
+              <div class="full-two-col">
                 <div class="breakdown-block">
                   <div class="breakdown-header">
-                    <span>Case Classification Breakdown</span>
+                    <span>Hospital Utilization &amp; Received Cases</span>
                   </div>
-                  <div class="breakdown-bar" aria-hidden="true">
-                    <div id="bar-critical" class="bar-seg bar-critical" style="width: 0%"></div>
-                    <div id="bar-urgent" class="bar-seg bar-urgent" style="width: 0%"></div>
-                    <div id="bar-normal" class="bar-seg bar-normal" style="width: 0%"></div>
-                  </div>
-                  <div class="breakdown-counts">
-                    <div class="bk-item">
-                      <span class="swatch swatch-critical"></span>
-                      <span>Critical:</span>
-                      <strong id="res-critical" class="mono-num">0</strong>
-                    </div>
-                    <div class="bk-item">
-                      <span class="swatch swatch-urgent"></span>
-                      <span>Urgent:</span>
-                      <strong id="res-urgent" class="mono-num">0</strong>
-                    </div>
-                    <div class="bk-item">
-                      <span class="swatch swatch-normal"></span>
-                      <span>Normal:</span>
-                      <strong id="res-normal" class="mono-num">0</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="breakdown-block">
-                  <div class="breakdown-header">
-                    <span>Hospital Received Cases</span>
-                  </div>
+                  <div id="results-hosp-svg" class="svg-chart-host"></div>
                   <div id="res-hospital-rows" class="res-hospital-rows"></div>
                 </div>
 
-                <div class="breakdown-block">
-                  <div class="breakdown-header">
-                    <span>Recent Dispatch &amp; Preemption Log</span>
+                <div class="results-right-stack">
+                  <div class="breakdown-block">
+                    <div class="breakdown-header">
+                      <span>Case Classification Breakdown</span>
+                    </div>
+                    <div class="breakdown-bar" aria-hidden="true">
+                      <div id="bar-critical" class="bar-seg bar-critical" style="width: 0%"></div>
+                      <div id="bar-urgent" class="bar-seg bar-urgent" style="width: 0%"></div>
+                      <div id="bar-normal" class="bar-seg bar-normal" style="width: 0%"></div>
+                    </div>
+                    <div class="breakdown-counts">
+                      <div class="bk-item">
+                        <span class="swatch swatch-critical"></span>
+                        <span>Critical:</span>
+                        <strong id="res-critical" class="mono-num">0</strong>
+                      </div>
+                      <div class="bk-item">
+                        <span class="swatch swatch-urgent"></span>
+                        <span>Urgent:</span>
+                        <strong id="res-urgent" class="mono-num">0</strong>
+                      </div>
+                      <div class="bk-item">
+                        <span class="swatch swatch-normal"></span>
+                        <span>Normal:</span>
+                        <strong id="res-normal" class="mono-num">0</strong>
+                      </div>
+                    </div>
                   </div>
-                  <div id="mission-log" class="mission-log"></div>
+
+                  <div class="breakdown-block">
+                    <div class="breakdown-header">
+                      <span>Recent Dispatch &amp; Preemption Log</span>
+                    </div>
+                    <div id="mission-log" class="mission-log"></div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -585,7 +758,6 @@
           </div>
         </div>
 
-        <!-- شريط خطوات الشرائح التفاعلي للتنقل المباشر بين أقسام المحاكاة -->
         <div id="tour-steps-bar" class="tour-steps-bar" role="tablist" aria-label="Tour Sections"></div>
 
         <div class="tour-body">
@@ -608,7 +780,6 @@
             </section>
           </div>
 
-          <!-- شريط الإجراء التفاعلي المباشر لتجربة الميزة المشروحة في الشريحة -->
           <div id="tour-action-bar" class="tour-action-bar hidden">
             <span id="tour-action-desc" class="tour-action-desc"></span>
             <button type="button" id="btn-tour-action" class="ctrl-btn ctrl-tour"></button>
@@ -625,7 +796,6 @@
       </div>
     </div>
 
-    <!-- ربط ملف الجافاسكريبت الرئيسي للمحاكاة كـ ES Module -->
     <script type="module" src="/script.js"></script>
   </body>
 </html>
