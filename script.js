@@ -793,6 +793,23 @@ scene.add(rimLight);
 
 const ringRoadMeshes = [];
 const allRoadMeshes = [];
+const sceneThemeRefs = {
+  groundMat: null,
+  desertMat: null,
+  cityDiskMat: null,
+  nileMat: null,
+  bankMat: null,
+  pyramidMat: null,
+  roadMat: null,
+  arterialMat: null,
+  medianMat: null,
+  pierMat: null,
+  lampMat: null,
+  roofMat: null,
+  bldgInst: null,
+  buildingCandidates: [],
+  padMats: []
+};
 
 // بناء الأرضية الصحراوية، الكتلة العمرانية، مجرى نهر النيل، وأهرامات الجيزة كمعالم جغرافية
 function buildGroundAndNile() {
@@ -802,6 +819,7 @@ function buildGroundAndNile() {
     roughness: 0.95,
     metalness: 0.02
   });
+  sceneThemeRefs.groundMat = groundMat;
   const ground = new THREE.Mesh(groundGeo, groundMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
@@ -813,6 +831,7 @@ function buildGroundAndNile() {
     roughness: 0.96,
     metalness: 0.01
   });
+  sceneThemeRefs.desertMat = desertMat;
   const desertRing = new THREE.Mesh(desertRingGeo, desertMat);
   desertRing.rotation.x = -Math.PI / 2;
   desertRing.position.y = 0.01;
@@ -825,6 +844,7 @@ function buildGroundAndNile() {
     roughness: 0.92,
     metalness: 0.02
   });
+  sceneThemeRefs.cityDiskMat = cityDiskMat;
   const cityDisk = new THREE.Mesh(cityDiskGeo, cityDiskMat);
   cityDisk.rotation.x = -Math.PI / 2;
   cityDisk.position.y = 0.02;
@@ -848,6 +868,7 @@ function buildGroundAndNile() {
     roughness: 0.25,
     metalness: 0.35
   });
+  sceneThemeRefs.nileMat = nileMat;
   const nileMesh = new THREE.Mesh(nileRibbon, nileMat);
   nileMesh.position.y = 0.05;
   nileMesh.receiveShadow = true;
@@ -858,6 +879,7 @@ function buildGroundAndNile() {
     color: 0x86efac,
     roughness: 0.9
   });
+  sceneThemeRefs.bankMat = bankMat;
   const bankMesh = new THREE.Mesh(bankRibbon, bankMat);
   bankMesh.position.y = 0.03;
   scene.add(bankMesh);
@@ -867,6 +889,7 @@ function buildGroundAndNile() {
     roughness: 0.88,
     metalness: 0.04
   });
+  sceneThemeRefs.pyramidMat = pyramidMat;
   const pyramidSpecs = [
     { x: -124, z: 46, r: 10, h: 12 },
     { x: -138, z: 60, r: 8.5, h: 10.5 },
@@ -961,6 +984,11 @@ function buildRoadNetwork() {
     metalness: 0.08
   });
 
+  sceneThemeRefs.roadMat = roadMat;
+  sceneThemeRefs.arterialMat = arterialMat;
+  sceneThemeRefs.medianMat = medianMat;
+  sceneThemeRefs.pierMat = pierMat;
+
   allRoadSegmentsForRendering.forEach((seg) => {
     const geo = createRibbonGeometry(seg.points, seg.width, seg.isRing ? 0.55 : 0.4);
     const mesh = new THREE.Mesh(geo, seg.isRing ? roadMat : arterialMat);
@@ -1038,6 +1066,7 @@ function buildRoadNetwork() {
     emissive: 0xfef3c7,
     emissiveIntensity: 0.35
   });
+  sceneThemeRefs.lampMat = lampMat;
   const lampsInst = new THREE.InstancedMesh(lampGeo, lampMat, lightCount);
 
   for (let i = 0; i < lightCount; i++) {
@@ -1154,6 +1183,9 @@ function buildCairoBuildings() {
     roughness: 0.85
   });
   const roofInst = new THREE.InstancedMesh(roofGeo, roofMat, buildingCandidates.length);
+  sceneThemeRefs.roofMat = roofMat;
+  sceneThemeRefs.bldgInst = bldgInst;
+  sceneThemeRefs.buildingCandidates = buildingCandidates;
 
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
@@ -1196,6 +1228,7 @@ function createHospitalModel(hosp) {
   group.position.copy(hosp.position);
 
   const padMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.8 });
+  sceneThemeRefs.padMats.push(padMat);
   const pad = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.4, 8.5), padMat);
   pad.position.y = 0.2;
   pad.receiveShadow = true;
@@ -2760,6 +2793,7 @@ const ui = {
   btnDispatchRandom: document.getElementById('btn-dispatch-random'),
   btnBusyWave: document.getElementById('btn-busy-wave'),
   btnResetCamera: document.getElementById('btn-reset-camera'),
+  btnThemeToggle: document.getElementById('btn-theme-toggle'),
   btnToggleLabels: document.getElementById('btn-toggle-labels'),
   btnPlaceMode: document.getElementById('btn-place-mode'),
   placeSeverityGroup: document.getElementById('place-severity-group'),
@@ -2908,32 +2942,70 @@ function formatSimClock(seconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-function renderAmbulanceCardsHtml() {
-  return ambulances
-    .map((amb) => {
-      const isFollowing = followedAmbulanceId === amb.id;
-      return `
-      <div class="amb-card ${isFollowing ? 'following' : ''}">
+function syncAmbulanceListContainer(containerEl) {
+  if (!containerEl) return;
+  const sig = ambulances.map((a) => a.id).join('|');
+  if (containerEl.dataset.ambSig !== sig) {
+    containerEl.dataset.ambSig = sig;
+    containerEl.innerHTML = ambulances
+      .map(
+        (amb) => `
+      <div class="amb-card" data-amb-card="${amb.id}">
         <div class="amb-card-head">
           <span class="amb-name">${amb.labelTitle}</span>
           <div class="amb-head-actions">
-            <button type="button" class="follow-btn ${isFollowing ? 'active' : ''}" data-amb-id="${amb.id}">
-              ${isFollowing ? 'Tracking' : 'Follow'}
-            </button>
-            <span class="amb-class-text ${amb.classification}">${amb.classification}</span>
+            <button type="button" class="follow-btn" data-amb-id="${amb.id}">Follow</button>
+            <span class="amb-class-text"></span>
           </div>
         </div>
         <div class="amb-grid">
           <span class="amb-key">Location</span>
-          <span class="amb-val" title="${amb.currentLocationText}">${amb.currentLocationText}</span>
+          <span class="amb-val" data-field="loc"></span>
           <span class="amb-key">Destination</span>
-          <span class="amb-val" title="${amb.destinationText}">${amb.destinationText}</span>
+          <span class="amb-val" data-field="dest"></span>
           <span class="amb-key">Status</span>
-          <span class="amb-val">${amb.vehicleStatus}</span>
+          <span class="amb-val" data-field="status"></span>
         </div>
-      </div>`;
-    })
-    .join('');
+      </div>`
+      )
+      .join('');
+  }
+
+  for (const amb of ambulances) {
+    const card = containerEl.querySelector(`[data-amb-card="${amb.id}"]`);
+    if (!card) continue;
+    const isFollowing = followedAmbulanceId === amb.id;
+    card.classList.toggle('following', isFollowing);
+
+    const followBtn = card.querySelector('.follow-btn');
+    if (followBtn) {
+      followBtn.classList.toggle('active', isFollowing);
+      followBtn.textContent = isFollowing ? 'Tracking' : 'Follow';
+    }
+
+    const clsSpan = card.querySelector('.amb-class-text');
+    if (clsSpan) {
+      clsSpan.className = `amb-class-text ${amb.classification}`;
+      clsSpan.textContent = amb.classification;
+    }
+
+    const locEl = card.querySelector('[data-field="loc"]');
+    if (locEl && locEl.textContent !== amb.currentLocationText) {
+      locEl.textContent = amb.currentLocationText;
+      locEl.title = amb.currentLocationText;
+    }
+
+    const destEl = card.querySelector('[data-field="dest"]');
+    if (destEl && destEl.textContent !== amb.destinationText) {
+      destEl.textContent = amb.destinationText;
+      destEl.title = amb.destinationText;
+    }
+
+    const statusEl = card.querySelector('[data-field="status"]');
+    if (statusEl && statusEl.textContent !== amb.vehicleStatus) {
+      statusEl.textContent = amb.vehicleStatus;
+    }
+  }
 }
 
 function getHospitalStatus(hosp) {
@@ -3018,11 +3090,94 @@ function refreshScaleComparisonUI() {
 let currentSection = 'command';
 let mapFocusedHospitalIndex = 0;
 
+function isDarkTheme() {
+  return document.documentElement.dataset.theme === 'dark';
+}
+
+function applyTheme(themeName) {
+  const isDark = themeName !== 'light';
+  const resolved = isDark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = resolved;
+  try {
+    localStorage.setItem('najda_theme', resolved);
+  } catch {
+    // Ignore storage errors inside restricted frames
+  }
+
+  if (ui.btnThemeToggle) {
+    ui.btnThemeToggle.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+  }
+
+  const skyHex = isDark ? 0x0b1526 : 0xe8eff7;
+  scene.background.setHex(skyHex);
+  scene.fog.color.setHex(skyHex);
+  scene.fog.density = isDark ? 0.0022 : 0.0014;
+
+  hemiLight.color.setHex(isDark ? 0x93c5fd : 0xffffff);
+  hemiLight.groundColor.setHex(isDark ? 0x3f372d : 0xcbd5e1);
+  hemiLight.intensity = isDark ? 0.95 : 1.25;
+
+  sunLight.color.setHex(isDark ? 0xfff1d6 : 0xfffbeb);
+  sunLight.intensity = isDark ? 1.65 : 1.85;
+  rimLight.color.setHex(isDark ? 0x60a5fa : 0x93c5fd);
+  rimLight.intensity = isDark ? 0.55 : 0.45;
+
+  if (sceneThemeRefs.groundMat) sceneThemeRefs.groundMat.color.setHex(isDark ? 0x1a2232 : 0xe2e8f0);
+  if (sceneThemeRefs.desertMat) sceneThemeRefs.desertMat.color.setHex(isDark ? 0x262421 : 0xefe6d5);
+  if (sceneThemeRefs.cityDiskMat) sceneThemeRefs.cityDiskMat.color.setHex(isDark ? 0x162033 : 0xedf2f7);
+  if (sceneThemeRefs.nileMat) {
+    sceneThemeRefs.nileMat.color.setHex(isDark ? 0x0f3b66 : 0x3b82f6);
+    sceneThemeRefs.nileMat.metalness = isDark ? 0.65 : 0.35;
+  }
+  if (sceneThemeRefs.bankMat) sceneThemeRefs.bankMat.color.setHex(isDark ? 0x1e4631 : 0x86efac);
+  if (sceneThemeRefs.pyramidMat) sceneThemeRefs.pyramidMat.color.setHex(isDark ? 0x8b7355 : 0xd9b98b);
+
+  if (sceneThemeRefs.roadMat) sceneThemeRefs.roadMat.color.setHex(isDark ? 0x263144 : 0x334155);
+  if (sceneThemeRefs.arterialMat) sceneThemeRefs.arterialMat.color.setHex(isDark ? 0x2d3a50 : 0x475569);
+  if (sceneThemeRefs.medianMat) sceneThemeRefs.medianMat.color.setHex(isDark ? 0x64748b : 0x94a3b8);
+  if (sceneThemeRefs.pierMat) sceneThemeRefs.pierMat.color.setHex(isDark ? 0x475569 : 0x94a3b8);
+  if (sceneThemeRefs.roofMat) sceneThemeRefs.roofMat.color.setHex(isDark ? 0x334155 : 0x94a3b8);
+
+  if (sceneThemeRefs.lampMat) {
+    sceneThemeRefs.lampMat.color.setHex(isDark ? 0xfef3c7 : 0xf8fafc);
+    sceneThemeRefs.lampMat.emissive.setHex(isDark ? 0xf59e0b : 0xfef3c7);
+    sceneThemeRefs.lampMat.emissiveIntensity = isDark ? 1.5 : 0.35;
+  }
+
+  sceneThemeRefs.padMats.forEach((mat) => {
+    mat.color.setHex(isDark ? 0x334155 : 0x94a3b8);
+  });
+
+  if (sceneThemeRefs.bldgInst && sceneThemeRefs.buildingCandidates.length > 0) {
+    const tones = isDark
+      ? [0x8c7b6b, 0x73685c, 0x5c6678, 0x9b8977, 0x4b5568]
+      : [0xf8fafc, 0xe2e8f0, 0xcbd5e1, 0xdbeafe, 0xe7e5e4];
+    const tmpColor = new THREE.Color();
+    sceneThemeRefs.buildingCandidates.forEach((b, i) => {
+      const hex = tones[Math.floor(b.tone * tones.length)];
+      tmpColor.setHex(hex);
+      sceneThemeRefs.bldgInst.setColorAt(i, tmpColor);
+    });
+    if (sceneThemeRefs.bldgInst.instanceColor) {
+      sceneThemeRefs.bldgInst.instanceColor.needsUpdate = true;
+    }
+  }
+
+  renderIncidentDonut();
+  const activeHospitals = getActiveHospitals();
+  renderHospitalCharts(activeHospitals);
+  renderResultsCharts(activeHospitals);
+}
+
 function renderIncidentDonut() {
   const crit = simStats.criticalCases;
   const urg = simStats.urgentCases;
   const norm = simStats.normalCases;
   const total = crit + urg + norm;
+  const dark = isDarkTheme();
+  const trackStroke = dark ? '#1e3252' : '#e2e8f0';
+  const textMain = dark ? '#f8fafc' : '#0f172a';
+  const textSub = dark ? '#94a3b8' : '#64748b';
 
   const pctCrit = total > 0 ? Math.round((crit / total) * 100) : 0;
   const pctUrg = total > 0 ? Math.round((urg / total) * 100) : 0;
@@ -3035,7 +3190,7 @@ function renderIncidentDonut() {
 
   const r = 42;
   const circ = 2 * Math.PI * r;
-  let arcsSvg = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="14" />`;
+  let arcsSvg = `<circle cx="60" cy="60" r="${r}" fill="none" stroke="${trackStroke}" stroke-width="14" />`;
 
   if (total > 0) {
     const segs = [
@@ -3055,8 +3210,8 @@ function renderIncidentDonut() {
   ui.cmdDonutWrap.innerHTML = `
     <svg viewBox="0 0 120 120" aria-hidden="true">
       ${arcsSvg}
-      <text x="60" y="57" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="18" font-weight="700" fill="#0f172a">${total}</text>
-      <text x="60" y="72" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#64748b">Total</text>
+      <text x="60" y="57" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="18" font-weight="700" fill="${textMain}">${total}</text>
+      <text x="60" y="72" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="${textSub}">Total</text>
     </svg>
   `;
 }
@@ -3081,6 +3236,12 @@ function renderCommandEventFeed() {
 }
 
 function renderHospitalCharts(activeHospitals) {
+  const dark = isDarkTheme();
+  const gridStroke = dark ? '#1e3252' : '#e2e8f0';
+  const axisStroke = dark ? '#2d4772' : '#cbd5e1';
+  const valText = dark ? '#f8fafc' : '#334155';
+  const labelText = dark ? '#94a3b8' : '#64748b';
+
   if (ui.hospTriageBars) {
     const crit = simStats.criticalCases;
     const urg = simStats.urgentCases;
@@ -3125,23 +3286,23 @@ function renderHospitalCharts(activeHospitals) {
       const barH = Math.max(3, (occPct / 100) * plotH);
       const x = padL + idx * slotW + (slotW - barW) * 0.5;
       const y = padT + (plotH - barH);
-      const fill = occPct >= 85 ? '#ef4444' : occPct >= 60 ? '#f97316' : '#2563eb';
+      const fill = occPct >= 85 ? '#ef4444' : occPct >= 60 ? '#f97316' : '#3b82f6';
       const shortName = hosp.nameEn.replace(' Hospital', '').slice(0, 10);
       bars += `
         <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="4" fill="${fill}" />
-        <text x="${(x + barW * 0.5).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#334155">${occPct}%</text>
-        <text x="${(x + barW * 0.5).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">${escapeHtml(shortName)}</text>
+        <text x="${(x + barW * 0.5).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="${valText}">${occPct}%</text>
+        <text x="${(x + barW * 0.5).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="600" fill="${labelText}">${escapeHtml(shortName)}</text>
       `;
     });
 
     ui.hospLoadChart.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" aria-label="Hospital Occupancy Chart">
-        <line x1="${padL}" y1="${padT}" x2="${w - 10}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - 10}" y2="${padT + plotH * 0.5}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="#cbd5e1" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">100%</text>
-        <text x="${padL - 6}" y="${padT + plotH * 0.5 + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">50%</text>
-        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">0%</text>
+        <line x1="${padL}" y1="${padT}" x2="${w - 10}" y2="${padT}" stroke="${gridStroke}" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - 10}" y2="${padT + plotH * 0.5}" stroke="${gridStroke}" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="${axisStroke}" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">100%</text>
+        <text x="${padL - 6}" y="${padT + plotH * 0.5 + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">50%</text>
+        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">0%</text>
         ${bars}
       </svg>
     `;
@@ -3149,6 +3310,14 @@ function renderHospitalCharts(activeHospitals) {
 }
 
 function renderResultsCharts(activeHospitals) {
+  const dark = isDarkTheme();
+  const gridStroke = dark ? '#1e3252' : '#e2e8f0';
+  const axisStroke = dark ? '#2d4772' : '#cbd5e1';
+  const valText = dark ? '#f8fafc' : '#0f172a';
+  const legendText = dark ? '#cbd5e1' : '#334155';
+  const labelText = dark ? '#94a3b8' : '#64748b';
+  const dotBg = dark ? '#0f1b2e' : '#ffffff';
+
   if (ui.resultsTrendSvg) {
     const w = 480;
     const h = 175;
@@ -3174,30 +3343,30 @@ function renderResultsCharts(activeHospitals) {
         ? `<polyline fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${coords.map((c) => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ')}" />`
         : '';
       const dots = coords
-        .map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="#ffffff" stroke="${stroke}" stroke-width="2" />`)
+        .map((c) => `<circle cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="3.4" fill="${dotBg}" stroke="${stroke}" stroke-width="2" />`)
         .join('');
       return poly + dots;
     };
 
     const emptyNotice = responseHistory.length === 0
-      ? `<text x="${w * 0.5}" y="${padT + plotH * 0.5}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" fill="#64748b">Run incidents to plot live response times (Smart vs. FIFO)</text>`
+      ? `<text x="${w * 0.5}" y="${padT + plotH * 0.5}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="11.5" fill="${labelText}">Run incidents to plot live response times (Smart vs. FIFO)</text>`
       : '';
 
     ui.resultsTrendSvg.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" aria-label="Response Time Trend">
-        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#cbd5e1" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">${Math.ceil(maxSec)}s</text>
-        <text x="${padL - 6}" y="${padT + plotH * 0.5 + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">${Math.round(maxSec * 0.5)}s</text>
-        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">0s</text>
+        <line x1="${padL}" y1="${padT}" x2="${w - padR}" y2="${padT}" stroke="${gridStroke}" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH * 0.5}" x2="${w - padR}" y2="${padT + plotH * 0.5}" stroke="${gridStroke}" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="${axisStroke}" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">${Math.ceil(maxSec)}s</text>
+        <text x="${padL - 6}" y="${padT + plotH * 0.5 + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">${Math.round(maxSec * 0.5)}s</text>
+        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">0s</text>
         ${buildSeriesSvg(fifoPts, '#f97316')}
-        ${buildSeriesSvg(smartPts, '#2563eb')}
+        ${buildSeriesSvg(smartPts, '#3b82f6')}
         ${emptyNotice}
-        <circle cx="${padL + 10}" cy="${h - 10}" r="4" fill="#2563eb" />
-        <text x="${padL + 18}" y="${h - 7}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#334155">Smart Priority</text>
+        <circle cx="${padL + 10}" cy="${h - 10}" r="4" fill="#3b82f6" />
+        <text x="${padL + 18}" y="${h - 7}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="${legendText}">Smart Priority</text>
         <circle cx="${padL + 110}" cy="${h - 10}" r="4" fill="#f97316" />
-        <text x="${padL + 118}" y="${h - 7}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="#334155">Standard FIFO</text>
+        <text x="${padL + 118}" y="${h - 7}" font-family="Plus Jakarta Sans, sans-serif" font-size="10" font-weight="600" fill="${legendText}">Standard FIFO</text>
       </svg>
     `;
   }
@@ -3221,18 +3390,18 @@ function renderResultsCharts(activeHospitals) {
       const y = padT + (plotH - valH);
       const shortName = hosp.nameEn.replace(' Hospital', '').slice(0, 10);
       cols += `
-        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${valH.toFixed(1)}" rx="4" fill="#2563eb" />
-        <text x="${(x + barW * 0.5).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#0f172a">${hosp.receivedCases}</text>
-        <text x="${(x + barW * 0.5).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="600" fill="#64748b">${escapeHtml(shortName)}</text>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${valH.toFixed(1)}" rx="4" fill="#3b82f6" />
+        <text x="${(x + barW * 0.5).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="${valText}">${hosp.receivedCases}</text>
+        <text x="${(x + barW * 0.5).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-family="Plus Jakarta Sans, sans-serif" font-size="9.5" font-weight="600" fill="${labelText}">${escapeHtml(shortName)}</text>
       `;
     });
 
     ui.resultsHospSvg.innerHTML = `
       <svg viewBox="0 0 ${w} ${h}" aria-label="Hospital Received Cases Bar Chart">
-        <line x1="${padL}" y1="${padT}" x2="${w - 10}" y2="${padT}" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="#cbd5e1" />
-        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">${maxRec}</text>
-        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="#64748b">0</text>
+        <line x1="${padL}" y1="${padT}" x2="${w - 10}" y2="${padT}" stroke="${gridStroke}" stroke-dasharray="3 3" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${w - 10}" y2="${padT + plotH}" stroke="${axisStroke}" />
+        <text x="${padL - 6}" y="${padT + 4}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">${maxRec}</text>
+        <text x="${padL - 6}" y="${padT + plotH + 3}" text-anchor="end" font-family="IBM Plex Mono, monospace" font-size="9" fill="${labelText}">0</text>
         ${cols}
       </svg>
     `;
@@ -3291,23 +3460,8 @@ function refreshDashboardUI() {
   ui.simClock.textContent = formattedTime;
   if (ui.sidebarSimClock) ui.sidebarSimClock.textContent = formattedTime;
 
-  const ambHtml = renderAmbulanceCardsHtml();
-  ui.ambulanceList.innerHTML = ambHtml;
-  ui.ambulanceListFull.innerHTML = ambHtml;
-
-  document.querySelectorAll('.follow-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const ambId = btn.dataset.ambId;
-      if (followedAmbulanceId === ambId) {
-        stopFollowingAmbulance();
-      } else {
-        if (currentSection !== 'command' && currentSection !== 'map') {
-          switchDashboardSection('map');
-        }
-        startFollowingAmbulance(ambId);
-      }
-    });
-  });
+  syncAmbulanceListContainer(ui.ambulanceList);
+  syncAmbulanceListContainer(ui.ambulanceListFull);
 
   ui.activeIncidentCount.textContent = `${incidents.length} active`;
   if (incidents.length === 0) {
@@ -3331,16 +3485,13 @@ function refreshDashboardUI() {
       .join('');
   }
 
-  ui.hospitalList.innerHTML = activeHospitals
-    .map((h, idx) => {
-      const st = getHospitalStatus(h);
-      const pillCls =
-        st.cls === 'hosp-status-full' ? 'status-full' : st.cls === 'hosp-status-busy' ? 'status-busy' : 'status-normal';
-      const loadPct = h.maxCapacity > 0
-        ? Math.round(((h.maxCapacity - h.availableCapacity) / h.maxCapacity) * 100)
-        : 0;
-      return `
-      <div class="hosp-card">
+  const hospSig = activeHospitals.map((h) => h.id).join('|');
+  if (ui.hospitalList.dataset.hospSig !== hospSig) {
+    ui.hospitalList.dataset.hospSig = hospSig;
+    ui.hospitalList.innerHTML = activeHospitals
+      .map(
+        (h, idx) => `
+      <div class="hosp-card" data-hosp-card="${h.id}">
         <div class="hosp-card-top">
           <div class="hosp-card-brand">
             <span class="hosp-card-badge">H</span>
@@ -3349,38 +3500,53 @@ function refreshDashboardUI() {
               <div class="hosp-ar">${h.nameAr} · ${h.area}</div>
             </div>
           </div>
-          <span class="status-pill ${pillCls}">${st.label}</span>
+          <span class="status-pill" data-field="pill"></span>
         </div>
         <div class="hosp-metrics">
           <div>
             <span class="hosp-metric-label">Beds Available</span>
-            <span class="hosp-metric-val mono-num">${h.availableCapacity} / ${h.maxCapacity}</span>
+            <span class="hosp-metric-val mono-num" data-field="beds"></span>
           </div>
           <div>
             <span class="hosp-metric-label">Current Load</span>
-            <span class="hosp-metric-val mono-num">${loadPct}%</span>
+            <span class="hosp-metric-val mono-num" data-field="load"></span>
           </div>
           <div>
             <span class="hosp-metric-label">Received</span>
-            <span class="hosp-metric-val mono-num">${h.receivedCases}</span>
+            <span class="hosp-metric-val mono-num" data-field="received"></span>
           </div>
         </div>
         <div class="hosp-card-foot">
-          <span>Emergency Capacity: <strong class="mono-num">${h.maxCapacity} beds</strong></span>
+          <span>Emergency Capacity: <strong class="mono-num" data-field="cap"></strong></span>
           <button type="button" class="text-action-btn js-locate-hosp" data-hosp-idx="${idx}">Locate in 3D →</button>
         </div>
-      </div>`;
-    })
-    .join('');
+      </div>`
+      )
+      .join('');
+  }
 
-  ui.hospitalList.querySelectorAll('.js-locate-hosp').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.hospIdx) || 0;
-      mapFocusedHospitalIndex = idx;
-      const targetHosp = activeHospitals[idx];
-      switchDashboardSection('map');
-      if (targetHosp) focusCameraOnHospital(targetHosp);
-    });
+  activeHospitals.forEach((h) => {
+    const card = ui.hospitalList.querySelector(`[data-hosp-card="${h.id}"]`);
+    if (!card) return;
+    const st = getHospitalStatus(h);
+    const pillCls =
+      st.cls === 'hosp-status-full' ? 'status-full' : st.cls === 'hosp-status-busy' ? 'status-busy' : 'status-normal';
+    const loadPct = h.maxCapacity > 0
+      ? Math.round(((h.maxCapacity - h.availableCapacity) / h.maxCapacity) * 100)
+      : 0;
+    const pillEl = card.querySelector('[data-field="pill"]');
+    if (pillEl) {
+      pillEl.className = `status-pill ${pillCls}`;
+      pillEl.textContent = st.label;
+    }
+    const bedsEl = card.querySelector('[data-field="beds"]');
+    if (bedsEl) bedsEl.textContent = `${h.availableCapacity} / ${h.maxCapacity}`;
+    const loadEl = card.querySelector('[data-field="load"]');
+    if (loadEl) loadEl.textContent = `${loadPct}%`;
+    const recEl = card.querySelector('[data-field="received"]');
+    if (recEl) recEl.textContent = String(h.receivedCases);
+    const capEl = card.querySelector('[data-field="cap"]');
+    if (capEl) capEl.textContent = `${h.maxCapacity} beds`;
   });
 
   ui.resTotal.textContent = String(simStats.totalIncidents);
@@ -3481,8 +3647,36 @@ function switchDashboardSection(section) {
     if (targetPanel) targetPanel.classList.add('active');
   }
 
+  handleResize();
   requestAnimationFrame(handleResize);
 }
+
+ui.inspectorPanel.addEventListener('click', (e) => {
+  const followBtn = e.target.closest('.follow-btn');
+  if (followBtn) {
+    const ambId = followBtn.dataset.ambId;
+    if (!ambId) return;
+    if (followedAmbulanceId === ambId) {
+      stopFollowingAmbulance();
+    } else {
+      if (currentSection !== 'command' && currentSection !== 'map') {
+        switchDashboardSection('map');
+      }
+      startFollowingAmbulance(ambId);
+    }
+    return;
+  }
+
+  const locateBtn = e.target.closest('.js-locate-hosp');
+  if (locateBtn) {
+    const activeHospitals = getActiveHospitals();
+    const idx = Number(locateBtn.dataset.hospIdx) || 0;
+    mapFocusedHospitalIndex = idx;
+    const targetHosp = activeHospitals[idx];
+    switchDashboardSection('map');
+    if (targetHosp) focusCameraOnHospital(targetHosp);
+  }
+});
 
 ui.navButtons.forEach((btn) => {
   if (!btn.dataset.section) return;
@@ -4126,6 +4320,21 @@ function handleResize() {
   camera.updateProjectionMatrix();
   renderer.setSize(w, h, false);
 }
+
+if (ui.btnThemeToggle) {
+  ui.btnThemeToggle.addEventListener('click', () => {
+    applyTheme(isDarkTheme() ? 'light' : 'dark');
+  });
+}
+
+let initialTheme = 'dark';
+try {
+  const saved = localStorage.getItem('najda_theme');
+  if (saved === 'light' || saved === 'dark') initialTheme = saved;
+} catch {
+  // Default to dark
+}
+applyTheme(initialTheme);
 
 window.addEventListener('resize', handleResize);
 handleResize();
