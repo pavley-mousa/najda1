@@ -140,114 +140,154 @@
 
       <!-- مساحة العمل الرئيسية -->
       <div class="main-workspace">
-        <!-- الشريط العلوي (Topbar): عنوان الشاشة، حالة التشغيل، وأدوات التحكم المباشر -->
+        <!-- الشريط العلوي (Topbar): صف علوي للعنوان وأدوات العرض + شريط أدوات منظم للتحكم بالمحاكاة -->
         <header class="topbar">
-          <div class="topbar-title-group">
-            <h1 id="view-title" class="view-title">Command Center</h1>
-            <div class="sim-meta">
-              <span id="sim-state-text" class="sim-state">Ready</span>
-              <span aria-hidden="true">·</span>
-              <span class="sim-clock-label">Elapsed</span>
-              <span id="sim-clock" class="mono-num">00:00</span>
+          <div class="topbar-head">
+            <div class="topbar-title-group">
+              <h1 id="view-title" class="view-title">Command Center</h1>
+              <div class="sim-meta">
+                <span id="sim-state-text" class="sim-state">Ready</span>
+                <span aria-hidden="true">·</span>
+                <span class="sim-clock-label">Elapsed</span>
+                <span id="sim-clock" class="mono-num">00:00</span>
+              </div>
+            </div>
+
+            <div class="topbar-utilities">
+              <button type="button" id="btn-reset-camera" class="ctrl-btn ctrl-utility" title="Reset 3D Camera View">
+                <svg class="ctrl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <circle cx="8" cy="8" r="4.5" />
+                  <path d="M8 1.5V3.5M8 12.5V14.5M1.5 8H3.5M12.5 8H14.5" stroke-linecap="round" />
+                </svg>
+                <span>Reset Camera</span>
+              </button>
+
+              <button type="button" id="btn-theme-toggle" class="ctrl-btn ctrl-utility" title="Toggle Dark / Light Mode">
+                <svg class="ctrl-icon theme-icon-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <circle cx="8" cy="8" r="3" />
+                  <path d="M8 1.5V3M8 13V14.5M1.5 8H3M13 8H14.5M3.4 3.4L4.5 4.5M11.5 11.5L12.6 12.6M12.6 3.4L11.5 4.5M4.5 11.5L3.4 12.6" stroke-linecap="round" />
+                </svg>
+                <svg class="ctrl-icon theme-icon-moon hidden" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M13.3 9.7A5.6 5.6 0 0 1 6.3 2.7a5.6 5.6 0 1 0 7 7Z" stroke-linejoin="round" />
+                </svg>
+                <span id="theme-toggle-label">Light Mode</span>
+              </button>
             </div>
           </div>
 
           <div class="controls-bar">
-            <button type="button" id="btn-start" class="ctrl-btn ctrl-primary">
-              Start Simulation
-            </button>
-            <button type="button" id="btn-pause" class="ctrl-btn" disabled>
-              Pause
-            </button>
-            <button type="button" id="btn-reset" class="ctrl-btn">
-              Reset
-            </button>
-
-            <div class="composer-anchor">
-              <button type="button" id="btn-generate" class="ctrl-btn ctrl-alert">
-                Generate Emergency
+            <div class="ctrl-cluster transport-group" role="group" aria-label="Simulation Playback">
+              <button type="button" id="btn-start" class="ctrl-btn ctrl-primary">
+                <svg class="ctrl-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <path d="M4.5 3.3L12.8 8L4.5 12.7V3.3Z" />
+                </svg>
+                <span>Start Simulation</span>
               </button>
+              <button type="button" id="btn-pause" class="ctrl-btn" disabled>
+                <svg class="ctrl-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                  <rect x="4" y="3.2" width="2.8" height="9.6" rx="0.8" />
+                  <rect x="9.2" y="3.2" width="2.8" height="9.6" rx="0.8" />
+                </svg>
+                <span>Pause</span>
+              </button>
+              <button type="button" id="btn-reset" class="ctrl-btn">
+                <svg class="ctrl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M3.2 7.5A4.8 4.8 0 1 1 4.6 11.4" stroke-linecap="round" />
+                  <path d="M2.8 4.4V7.6H6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Reset</span>
+              </button>
+            </div>
 
-              <!-- نافذة إنشاء حادث مخصص على كامل خريطة القاهرة والجيزة -->
-              <div id="incident-composer" class="incident-composer hidden" role="dialog" aria-label="Create Emergency Incident">
-                <div class="composer-header">
-                  <span>New Emergency Incident</span>
-                  <button type="button" id="btn-close-composer" class="text-action-btn" aria-label="Close">Close</button>
-                </div>
+            <div class="ctrl-divider" aria-hidden="true"></div>
 
-                <div class="composer-field">
-                  <label for="input-injured-count">Number of Injured Patients (1–100)</label>
-                  <input type="number" id="input-injured-count" min="1" max="100" value="2" />
-                </div>
+            <div class="ctrl-cluster dispatch-actions">
+              <div class="composer-anchor">
+                <button type="button" id="btn-generate" class="ctrl-btn ctrl-alert">
+                  <svg class="ctrl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="M8 3.2V12.8M3.2 8H12.8" stroke-linecap="round" />
+                  </svg>
+                  <span>Generate Emergency</span>
+                </button>
 
-                <div class="composer-field">
-                  <label for="input-injury-type">Injury Type</label>
-                  <input
-                    type="text"
-                    id="input-injury-type"
-                    list="injury-type-presets"
-                    value="Road Collision"
-                    placeholder="e.g. Road Collision, Burns, Fractures"
-                  />
-                  <datalist id="injury-type-presets">
-                    <option value="Road Collision"></option>
-                    <option value="Multi-Vehicle Pileup"></option>
-                    <option value="Severe Head Trauma"></option>
-                    <option value="Multiple Fractures"></option>
-                    <option value="Burns &amp; Smoke Inhalation"></option>
-                    <option value="Cardiac Emergency"></option>
-                  </datalist>
-                </div>
+                <!-- نافذة إنشاء حادث مخصص على كامل خريطة القاهرة والجيزة -->
+                <div id="incident-composer" class="incident-composer hidden" role="dialog" aria-label="Create Emergency Incident">
+                  <div class="composer-header">
+                    <span>New Emergency Incident</span>
+                    <button type="button" id="btn-close-composer" class="text-action-btn" aria-label="Close">Close</button>
+                  </div>
 
-                <div class="composer-field">
-                  <label>Injury Classification</label>
-                  <div class="composer-sev-group" role="group" aria-label="Injury Classification">
-                    <button type="button" class="comp-sev-btn active" data-sev="CRITICAL">CRITICAL</button>
-                    <button type="button" class="comp-sev-btn" data-sev="URGENT">URGENT</button>
-                    <button type="button" class="comp-sev-btn" data-sev="NORMAL">NORMAL</button>
+                  <div class="composer-field">
+                    <label for="input-injured-count">Number of Injured Patients (1–100)</label>
+                    <input type="number" id="input-injured-count" min="1" max="100" value="2" />
+                  </div>
+
+                  <div class="composer-field">
+                    <label for="input-injury-type">Injury Type</label>
+                    <input
+                      type="text"
+                      id="input-injury-type"
+                      list="injury-type-presets"
+                      value="Road Collision"
+                      placeholder="e.g. Road Collision, Burns, Fractures"
+                    />
+                    <datalist id="injury-type-presets">
+                      <option value="Road Collision"></option>
+                      <option value="Multi-Vehicle Pileup"></option>
+                      <option value="Severe Head Trauma"></option>
+                      <option value="Multiple Fractures"></option>
+                      <option value="Burns &amp; Smoke Inhalation"></option>
+                      <option value="Cardiac Emergency"></option>
+                    </datalist>
+                  </div>
+
+                  <div class="composer-field">
+                    <label>Injury Classification</label>
+                    <div class="composer-sev-group" role="group" aria-label="Injury Classification">
+                      <button type="button" class="comp-sev-btn active" data-sev="CRITICAL">CRITICAL</button>
+                      <button type="button" class="comp-sev-btn" data-sev="URGENT">URGENT</button>
+                      <button type="button" class="comp-sev-btn" data-sev="NORMAL">NORMAL</button>
+                    </div>
+                  </div>
+
+                  <div class="composer-field">
+                    <label for="input-location">Incident Location (Whole Map)</label>
+                    <select id="input-location">
+                      <option value="RANDOM">Random Location (Ring Road + Cairo)</option>
+                    </select>
+                  </div>
+
+                  <div class="composer-actions">
+                    <button type="button" id="btn-dispatch-custom" class="ctrl-btn ctrl-alert">
+                      Dispatch Incident
+                    </button>
+                    <button type="button" id="btn-dispatch-random" class="ctrl-btn">
+                      Quick Random
+                    </button>
                   </div>
                 </div>
+              </div>
 
-                <div class="composer-field">
-                  <label for="input-location">Incident Location (Whole Map)</label>
-                  <select id="input-location">
-                    <option value="RANDOM">Random Location (Ring Road + Cairo)</option>
-                  </select>
-                </div>
+              <button type="button" id="btn-busy-wave" class="ctrl-btn" title="Spawn 6 mixed incidents to test queue priority and preemption">
+                <svg class="ctrl-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M1.8 8H4.2L5.8 4L8.2 12L10.4 6.2L11.8 8H14.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>Busy Wave (6)</span>
+              </button>
+            </div>
 
-                <div class="composer-actions">
-                  <button type="button" id="btn-dispatch-custom" class="ctrl-btn ctrl-alert">
-                    Dispatch Incident
-                  </button>
-                  <button type="button" id="btn-dispatch-random" class="ctrl-btn">
-                    Quick Random
-                  </button>
-                </div>
+            <div class="ctrl-cluster ctrl-cluster-right">
+              <div class="strategy-group" role="group" aria-label="Dispatch Strategy">
+                <button type="button" class="strategy-btn active" data-mode="smart">Smart Priority</button>
+                <button type="button" class="strategy-btn" data-mode="fifo">Standard FIFO</button>
+              </div>
+
+              <div class="speed-group" role="group" aria-label="Simulation Speed">
+                <button type="button" class="speed-btn active" data-speed="1">1x</button>
+                <button type="button" class="speed-btn" data-speed="2">2x</button>
+                <button type="button" class="speed-btn" data-speed="3">3x</button>
               </div>
             </div>
-
-            <button type="button" id="btn-busy-wave" class="ctrl-btn" title="Spawn 6 mixed incidents to test queue priority and preemption">
-              Busy Wave (6)
-            </button>
-
-            <div class="strategy-group" role="group" aria-label="Dispatch Strategy">
-              <button type="button" class="strategy-btn active" data-mode="smart">Smart Priority</button>
-              <button type="button" class="strategy-btn" data-mode="fifo">Standard FIFO</button>
-            </div>
-
-            <div class="speed-group" role="group" aria-label="Simulation Speed">
-              <button type="button" class="speed-btn active" data-speed="1">1x</button>
-              <button type="button" class="speed-btn" data-speed="2">2x</button>
-              <button type="button" class="speed-btn" data-speed="3">3x</button>
-            </div>
-
-            <button type="button" id="btn-reset-camera" class="ctrl-btn">
-              Reset Camera
-            </button>
-
-            <button type="button" id="btn-theme-toggle" class="ctrl-btn" title="Toggle Dark / Light Mode">
-              Light Mode
-            </button>
           </div>
         </header>
 

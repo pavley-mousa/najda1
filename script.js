@@ -3105,7 +3105,13 @@ function applyTheme(themeName) {
   }
 
   if (ui.btnThemeToggle) {
-    ui.btnThemeToggle.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    const labelEl = ui.btnThemeToggle.querySelector('#theme-toggle-label');
+    const sunEl = ui.btnThemeToggle.querySelector('.theme-icon-sun');
+    const moonEl = ui.btnThemeToggle.querySelector('.theme-icon-moon');
+    if (labelEl) labelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    else ui.btnThemeToggle.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+    if (sunEl) sunEl.classList.toggle('hidden', !isDark);
+    if (moonEl) moonEl.classList.toggle('hidden', isDark);
   }
 
   const skyHex = isDark ? 0x0b1526 : 0xe8eff7;
@@ -3786,7 +3792,7 @@ document.addEventListener('click', (e) => {
   if (
     !ui.incidentComposer.classList.contains('hidden') &&
     !ui.incidentComposer.contains(e.target) &&
-    e.target !== ui.btnGenerate
+    !ui.btnGenerate.contains(e.target)
   ) {
     ui.incidentComposer.classList.add('hidden');
   }
