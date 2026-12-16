@@ -369,6 +369,17 @@ body {
   border-color: #991b1b;
 }
 
+.ctrl-tour {
+  background-color: var(--accent-blue-soft);
+  border-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.ctrl-tour:hover:not(:disabled) {
+  background-color: var(--accent-blue);
+  border-color: #60a5fa;
+}
+
 .speed-group,
 .strategy-group,
 .severity-group,
@@ -957,6 +968,85 @@ body {
   color: var(--text-muted);
 }
 
+/* بطاقة إدخال وضبط عدد سيارات الإسعاف والمستشفيات (Fleet & Hospital Config Card) */
+.config-card {
+  background-color: var(--bg-navy-card);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.config-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.config-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.config-input-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.config-card input[type='number'] {
+  width: 64px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-navy-deep);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.config-card input[type='number']:focus {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 1px;
+}
+
+.config-dual-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-field input[type='number'] {
+  width: 100%;
+}
+
+.config-apply-btn {
+  height: 32px;
+}
+
+.config-hint-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-top: 6px;
+  border-top: 1px solid rgba(34, 53, 90, 0.55);
+}
+
 /* Ambulance Cards */
 .ambulance-list {
   display: flex;
@@ -1441,5 +1531,262 @@ body {
     width: 100%;
     border-left: none;
     border-top: 1px solid var(--border-subtle);
+  }
+}
+
+/* ============================================================================
+   8. نافذة الدليل التفاعلي للعرض التقديمي (Presentation Tour Guide Modal)
+   ============================================================================ */
+.tour-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background-color: rgba(8, 16, 30, 0.76);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.tour-dialog {
+  width: min(880px, 100%);
+  max-height: calc(100vh - 40px);
+  background-color: var(--bg-navy);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tour-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background-color: var(--bg-navy-card);
+  border-bottom: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.tour-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tour-badge {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.tour-counter {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background-color: var(--bg-navy-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 5px;
+  padding: 2px 8px;
+}
+
+.tour-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tour-lang-group {
+  display: inline-flex;
+  background-color: var(--bg-navy-deep);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.tour-lang-btn {
+  padding: 5px 10px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tour-lang-btn:hover {
+  color: var(--text-primary);
+}
+
+.tour-lang-btn.active {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.tour-steps-bar {
+  display: flex;
+  gap: 6px;
+  padding: 10px 18px;
+  background-color: var(--bg-navy-deep);
+  border-bottom: 1px solid var(--border-subtle);
+  overflow-x: auto;
+}
+
+.tour-step-tab {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-navy-card);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.tour-step-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+
+.tour-step-tab.active {
+  background-color: rgba(59, 130, 246, 0.2);
+  border-color: var(--accent-blue);
+  color: var(--text-primary);
+}
+
+.tour-body {
+  padding: 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.tour-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tour-title-en {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tour-title-ar {
+  font-family: 'Cairo', var(--font-sans);
+  font-size: 16px;
+  font-weight: 700;
+  color: #93c5fd;
+}
+
+.tour-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tour-columns.single-col {
+  grid-template-columns: 1fr;
+}
+
+.tour-lang-card {
+  background-color: var(--bg-navy-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tour-card-ar {
+  font-family: 'Cairo', var(--font-sans);
+}
+
+.tour-card-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #60a5fa;
+}
+
+.tour-summary {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+
+.tour-points {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.tour-card-ar .tour-points {
+  padding-left: 0;
+  padding-right: 18px;
+}
+
+.tour-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background-color: var(--bg-navy-deep);
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+
+.tour-action-desc {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.tour-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background-color: var(--bg-navy-card);
+  border-top: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
+}
+
+.tour-kbd-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.tour-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .tour-columns {
+    grid-template-columns: 1fr;
   }
 }

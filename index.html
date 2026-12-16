@@ -156,7 +156,7 @@
 
                 <div class="composer-field">
                   <label for="input-injured-count">Number of Injured Patients</label>
-                  <input type="number" id="input-injured-count" min="1" max="10" value="2" />
+                  <input type="number" id="input-injured-count" min="1" max="100" value="2" />
                 </div>
 
                 <div class="composer-field">
@@ -188,9 +188,9 @@
                 </div>
 
                 <div class="composer-field">
-                  <label for="input-location">Ring Road Location</label>
+                  <label for="input-location">Incident Location (Whole Map)</label>
                   <select id="input-location">
-                    <option value="RANDOM">Random Ring Road Location</option>
+                    <option value="RANDOM">Random Location (Ring Road + Cairo)</option>
                   </select>
                 </div>
 
@@ -225,6 +225,11 @@
 
             <button type="button" id="btn-reset-camera" class="ctrl-btn">
               Reset Camera
+            </button>
+
+            <!-- زر فتح الدليل التفاعلي لشرح أقسام المحاكاة خطوة بخطوة بالعربي والإنجليزي -->
+            <button type="button" id="btn-open-tour" class="ctrl-btn ctrl-tour">
+              Presentation Tour
             </button>
           </div>
         </header>
@@ -281,7 +286,7 @@
                 <div id="place-severity-group" class="place-params hidden">
                   <label class="place-inline-field">
                     <span>Injured</span>
-                    <input type="number" id="map-injured-count" min="1" max="10" value="2" />
+                    <input type="number" id="map-injured-count" min="1" max="100" value="2" />
                   </label>
                   <label class="place-inline-field">
                     <span>Injury</span>
@@ -335,24 +340,60 @@
               </div>
             </div>
 
-            <!-- اللوحة 2: عرض تفاصيل أسطول سيارات الإسعاف بالكامل -->
+            <!-- اللوحة 2: عرض تفاصيل أسطول سيارات الإسعاف بالكامل مع حقل التحكم في عدد السيارات -->
             <div id="panel-ambulances" class="inspector-view">
               <div class="panel-section">
                 <div class="section-head">
                   <h2>Fleet Dispatch Status</h2>
-                  <span class="section-sub">Real-time 3D Tracking</span>
+                  <span id="amb-fleet-badge" class="section-sub mono-num">4 Units</span>
                 </div>
+
+                <!-- حقل إدخال عدد سيارات الإسعاف على الدائري (من 1 إلى 12 سيارة) -->
+                <div class="config-card">
+                  <div class="config-row">
+                    <label for="input-ambulance-count" class="config-label">Ambulances Count (1–12)</label>
+                    <div class="config-input-group">
+                      <input type="number" id="input-ambulance-count" class="mono-num" min="1" max="12" value="4" />
+                      <button type="button" id="btn-apply-ambulances" class="ctrl-btn ctrl-tour">Apply</button>
+                    </div>
+                  </div>
+                  <div class="config-hint-row">
+                    <span>Baseline: 4 · Increase to compare response time in Results</span>
+                    <button type="button" class="text-action-btn js-open-results">Compare</button>
+                  </div>
+                </div>
+
                 <div id="ambulance-list-full" class="ambulance-list"></div>
               </div>
             </div>
 
-            <!-- اللوحة 3: عرض المستشفيات الثلاثة وسعتها الاستيعابية والحالات المستقبلة -->
+            <!-- اللوحة 3: عرض المستشفيات مع حقول التحكم في عدد المستشفيات وسعة الأسرة -->
             <div id="panel-hospitals" class="inspector-view">
               <div class="panel-section">
                 <div class="section-head">
                   <h2>Greater Cairo Hospitals</h2>
-                  <span class="section-sub">3 Receiving Centers</span>
+                  <span id="hosp-count-badge" class="section-sub mono-num">3 Active Centers</span>
                 </div>
+
+                <!-- حقول إدخال عدد المستشفيات النشطة (1–6) وعدد الأسرة لكل مستشفى -->
+                <div class="config-card">
+                  <div class="config-dual-grid">
+                    <label class="config-field">
+                      <span class="config-label">Hospitals (1–6)</span>
+                      <input type="number" id="input-hospital-count" class="mono-num" min="1" max="6" value="3" />
+                    </label>
+                    <label class="config-field">
+                      <span class="config-label">Beds / Hospital</span>
+                      <input type="number" id="input-hospital-beds" class="mono-num" min="5" max="25" value="10" />
+                    </label>
+                    <button type="button" id="btn-apply-hospitals" class="ctrl-btn ctrl-tour config-apply-btn">Apply</button>
+                  </div>
+                  <div class="config-hint-row">
+                    <span>Baseline: 3 · Add hospitals to cut transport time</span>
+                    <button type="button" class="text-action-btn js-open-results">Compare</button>
+                  </div>
+                </div>
+
                 <div id="hospital-list" class="hospital-list"></div>
               </div>
             </div>
@@ -427,6 +468,57 @@
                   </div>
                 </div>
 
+                <!-- قسم مقارنة الوقت قبل وبعد زيادة عدد المستشفيات وسيارات الإسعاف -->
+                <div class="breakdown-block">
+                  <div class="comparison-head">
+                    <span class="breakdown-header">Before vs. After Fleet &amp; Hospital Scaling</span>
+                    <button type="button" id="btn-clear-scale-compare" class="text-action-btn">Clear</button>
+                  </div>
+                  <div class="compare-grid">
+                    <div class="compare-col">
+                      <div class="compare-title">Before (Baseline)</div>
+                      <div class="compare-row">
+                        <span>Setup</span>
+                        <strong id="scmp-before-setup" class="mono-num">4 Amb · 3 Hosp</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Avg Response</span>
+                        <strong id="scmp-before-resp" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Total Mission</span>
+                        <strong id="scmp-before-miss" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Completed</span>
+                        <strong id="scmp-before-count" class="mono-num">0</strong>
+                      </div>
+                    </div>
+                    <div class="compare-col compare-smart">
+                      <div class="compare-title">After (Scaled Up)</div>
+                      <div class="compare-row">
+                        <span>Setup</span>
+                        <strong id="scmp-after-setup" class="mono-num">&gt;4 Amb / &gt;3 Hosp</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Avg Response</span>
+                        <strong id="scmp-after-resp" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Total Mission</span>
+                        <strong id="scmp-after-miss" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Completed</span>
+                        <strong id="scmp-after-count" class="mono-num">0</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="scmp-gain-note" class="compare-gain">
+                    Run incidents at Baseline (4 Amb, 3 Hosp), then increase Ambulances or Hospitals to compare times.
+                  </div>
+                </div>
+
                 <div class="breakdown-block">
                   <div class="breakdown-header">
                     <span>Case Classification Breakdown</span>
@@ -471,6 +563,64 @@
               </div>
             </div>
           </aside>
+        </div>
+      </div>
+    </div>
+
+    <!-- نافذة الدليل التفاعلي خطوة بخطوة (Presentation Tour Guide Modal) بالعربية والإنجليزية -->
+    <div id="tour-modal" class="tour-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tour-slide-title-en">
+      <div class="tour-dialog">
+        <div class="tour-header">
+          <div class="tour-header-left">
+            <span class="tour-badge">Presentation Guide · دليل العرض</span>
+            <span id="tour-counter" class="tour-counter mono-num">1 / 7</span>
+          </div>
+          <div class="tour-header-actions">
+            <div class="tour-lang-group" role="group" aria-label="Tour Language">
+              <button type="button" class="tour-lang-btn active" data-lang="both">EN + AR</button>
+              <button type="button" class="tour-lang-btn" data-lang="ar">العربية</button>
+              <button type="button" class="tour-lang-btn" data-lang="en">English</button>
+            </div>
+            <button type="button" id="btn-close-tour" class="ctrl-btn">Close</button>
+          </div>
+        </div>
+
+        <!-- شريط خطوات الشرائح التفاعلي للتنقل المباشر بين أقسام المحاكاة -->
+        <div id="tour-steps-bar" class="tour-steps-bar" role="tablist" aria-label="Tour Sections"></div>
+
+        <div class="tour-body">
+          <div class="tour-title-block">
+            <h2 id="tour-slide-title-en" class="tour-title-en"></h2>
+            <div id="tour-slide-title-ar" class="tour-title-ar" dir="rtl"></div>
+          </div>
+
+          <div id="tour-columns" class="tour-columns">
+            <section id="tour-card-en" class="tour-lang-card" aria-label="English Explanation">
+              <div class="tour-card-label">English Overview</div>
+              <p id="tour-summary-en" class="tour-summary"></p>
+              <ul id="tour-points-en" class="tour-points"></ul>
+            </section>
+
+            <section id="tour-card-ar" class="tour-lang-card tour-card-ar" dir="rtl" aria-label="الشرح باللغة العربية">
+              <div class="tour-card-label">الشرح باللغة العربية</div>
+              <p id="tour-summary-ar" class="tour-summary"></p>
+              <ul id="tour-points-ar" class="tour-points"></ul>
+            </section>
+          </div>
+
+          <!-- شريط الإجراء التفاعلي المباشر لتجربة الميزة المشروحة في الشريحة -->
+          <div id="tour-action-bar" class="tour-action-bar hidden">
+            <span id="tour-action-desc" class="tour-action-desc"></span>
+            <button type="button" id="btn-tour-action" class="ctrl-btn ctrl-tour"></button>
+          </div>
+        </div>
+
+        <div class="tour-footer">
+          <span class="tour-kbd-hint">Use ← / → keys or click steps above · Esc to close</span>
+          <div class="tour-nav-actions">
+            <button type="button" id="btn-tour-prev" class="ctrl-btn">Previous · السابق</button>
+            <button type="button" id="btn-tour-next" class="ctrl-btn ctrl-primary">Next · التالي</button>
+          </div>
         </div>
       </div>
     </div>

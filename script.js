@@ -41,7 +41,7 @@ const _followDelta = new THREE.Vector3();
 // 2. بيانات جغرافية للطريق الدائري بالقاهرة الكبرى وشبكة الطرق (Graph)
 // ============================================================================
 
-// الـ 12 منطقة وتقاطعاً على الطريق الدائري مرتبة جغرافياً (عكس عقارب الساعة) + 3 مستشفيات مرتبطة بمحاور رئيسية
+// الـ 12 منطقة وتقاطعاً على الطريق الدائري مرتبة جغرافياً (عكس عقارب الساعة) + 6 مستشفيات مرتبطة بمحاور رئيسية
 const roadLocations = [
   { id: 'el_moneeb', nameEn: 'El Moneeb', nameAr: 'المنيب', x: -24, y: 2.8, z: 56, isRing: true },
   { id: 'mariouteya', nameEn: 'Mariouteya', nameAr: 'المريوطية', x: -58, y: 0.3, z: 42, isRing: true },
@@ -56,10 +56,13 @@ const roadLocations = [
   { id: 'suez_road', nameEn: 'Suez Road', nameAr: 'طريق السويس', x: 54, y: 2.4, z: 46, isRing: true },
   { id: 'autostrad', nameEn: 'Autostrad', nameAr: 'الأوتوستراد', x: 14, y: 2.4, z: 60, isRing: true },
 
-  // 3 connected Hospital / Arterial hubs inside Greater Cairo
+  // 6 connected Hospital / Arterial hubs inside Greater Cairo (3 active by default, up to 6 configurable)
   { id: 'hosp_maadi', nameEn: 'Al-Salam Maadi Hospital', nameAr: 'مستشفى السلام بالمعادي', x: -2, y: 0.3, z: 40, isRing: false },
   { id: 'hosp_kasr', nameEn: 'Kasr Al-Ainy Hospital', nameAr: 'مستشفى قصر العيني', x: -8, y: 0.3, z: 6, isRing: false },
-  { id: 'hosp_nasr', nameEn: 'Dar Al-Fouad Nasr City', nameAr: 'مستشفى دار الفؤاد مدينة نصر', x: 42, y: 0.3, z: 4, isRing: false }
+  { id: 'hosp_nasr', nameEn: 'Dar Al-Fouad Nasr City', nameAr: 'مستشفى دار الفؤاد مدينة نصر', x: 42, y: 0.3, z: 4, isRing: false },
+  { id: 'hosp_haram', nameEn: 'Al-Haram Hospital', nameAr: 'مستشفى الهرم', x: -46, y: 0.3, z: 18, isRing: false },
+  { id: 'hosp_sahel', nameEn: 'El-Sahel Teaching Hospital', nameAr: 'مستشفى الساحل التعليمي', x: -16, y: 0.3, z: -34, isRing: false },
+  { id: 'hosp_heliopolis', nameEn: 'Heliopolis Emergency Hospital', nameAr: 'مستشفى هليوبوليس للطوارئ', x: 44, y: 0.3, z: -24, isRing: false }
 ];
 
 // فهرس سريع للوصول لبيانات أي موقع عبر الـ id الخاص به
@@ -71,8 +74,11 @@ roadLocations.forEach((loc) => {
 // استخراج عقد الطريق الدائري فقط (12 عقدة)
 const ringNodes = roadLocations.filter((loc) => loc.isRing);
 
-// بيانات المستشفيات الثلاثة في القاهرة الكبرى (السعة، الحالات المستلمة، ومؤقتات التعافي)
-const hospitals = [
+// كتالوج المستشفيات في القاهرة الكبرى (3 نشطة افتراضياً ويمكن زيادتها حتى 6 مستشفيات)
+let activeHospitalCount = 3;
+let defaultBedsPerHospital = 10;
+
+const allHospitals = [
   {
     id: 'HOSP-01',
     nodeId: 'hosp_kasr',
@@ -83,6 +89,8 @@ const hospitals = [
     availableCapacity: 10,
     receivedCases: 0,
     dischargeTimers: [],
+    active: true,
+    model: null,
     position: new THREE.Vector3(-8, 0.3, 6)
   },
   {
@@ -95,6 +103,8 @@ const hospitals = [
     availableCapacity: 10,
     receivedCases: 0,
     dischargeTimers: [],
+    active: true,
+    model: null,
     position: new THREE.Vector3(-2, 0.3, 40)
   },
   {
@@ -107,9 +117,57 @@ const hospitals = [
     availableCapacity: 10,
     receivedCases: 0,
     dischargeTimers: [],
+    active: true,
+    model: null,
     position: new THREE.Vector3(42, 0.3, 4)
+  },
+  {
+    id: 'HOSP-04',
+    nodeId: 'hosp_haram',
+    nameEn: 'Al-Haram Hospital',
+    nameAr: 'مستشفى الهرم',
+    area: 'West Giza · Haram Axis',
+    maxCapacity: 10,
+    availableCapacity: 10,
+    receivedCases: 0,
+    dischargeTimers: [],
+    active: false,
+    model: null,
+    position: new THREE.Vector3(-46, 0.3, 18)
+  },
+  {
+    id: 'HOSP-05',
+    nodeId: 'hosp_sahel',
+    nameEn: 'El-Sahel Teaching Hospital',
+    nameAr: 'مستشفى الساحل التعليمي',
+    area: 'North Cairo · Shubra Axis',
+    maxCapacity: 10,
+    availableCapacity: 10,
+    receivedCases: 0,
+    dischargeTimers: [],
+    active: false,
+    model: null,
+    position: new THREE.Vector3(-16, 0.3, -34)
+  },
+  {
+    id: 'HOSP-06',
+    nodeId: 'hosp_heliopolis',
+    nameEn: 'Heliopolis Emergency Hospital',
+    nameAr: 'مستشفى هليوبوليس للطوارئ',
+    area: 'Northeast Cairo · Suez Axis',
+    maxCapacity: 10,
+    availableCapacity: 10,
+    receivedCases: 0,
+    dischargeTimers: [],
+    active: false,
+    model: null,
+    position: new THREE.Vector3(44, 0.3, -24)
   }
 ];
+
+function getActiveHospitals() {
+  return allHospitals.filter((h) => h.active);
+}
 
 // إنشاء منحنى دائري مغلق (Catmull-Rom) يمر بنقاط الدائري الـ 12 لتنعيم الحواف والكباري
 const ringSplinePoints = ringNodes.map((n) => new THREE.Vector3(n.x, n.y, n.z));
@@ -121,8 +179,10 @@ roadLocations.forEach((n) => {
   roadGraph[n.id] = [];
 });
 
-// مصفوفة لتخزين مقاطع الطرق لغرض رسمها ثلاثياً لاحقاً
+// مصفوفة لتخزين مقاطع الطرق لغرض رسمها ثلاثياً لاحقاً + مقاطع المحاور الداخلية للحوادث
 const allRoadSegmentsForRendering = [];
+const arterialRoadSegments = [];
+const arterialSegmentById = {};
 
 // تقسيم الدائري إلى 12 قوساً متصلاً في الاتجاهين (ذهاب وعودة)
 const SAMPLES_PER_RING_EDGE = 16;
@@ -150,14 +210,20 @@ for (let i = 0; i < ringNodes.length; i++) {
   roadGraph[toNode.id].push({ to: fromNode.id, waypoints: reversePoints, length, isRingEdge: true });
 
   allRoadSegmentsForRendering.push({
+    id: `ring_edge_${i}`,
+    fromId: fromNode.id,
+    toId: toNode.id,
+    nameEn: `${fromNode.nameEn} – ${toNode.nameEn} Ring`,
+    nameAr: `الدائري: ${fromNode.nameAr} - ${toNode.nameAr}`,
     points: forwardPoints,
     width: 7.4,
-    isRing: true
+    isRing: true,
+    length
   });
 }
 
 // دالة لربط عقدتين بمحور فرعي أو منزل/مطلع كوبري وإضافته لشبكة الطرق في الاتجاهين
-function addArterialConnector(idA, idB, midControlPoints = []) {
+function addArterialConnector(idA, idB, midControlPoints = [], nameEn = '', nameAr = '') {
   const nodeA = locationById[idA];
   const nodeB = locationById[idB];
   const pts = [
@@ -176,25 +242,51 @@ function addArterialConnector(idA, idB, midControlPoints = []) {
   roadGraph[idA].push({ to: idB, waypoints: sampled, length, isRingEdge: false });
   roadGraph[idB].push({ to: idA, waypoints: reversed, length, isRingEdge: false });
 
-  allRoadSegmentsForRendering.push({
+  const segObj = {
+    id: `art_${idA}_${idB}`,
+    fromId: idA,
+    toId: idB,
+    nameEn: nameEn || `${nodeA.nameEn} – ${nodeB.nameEn}`,
+    nameAr: nameAr || `${nodeA.nameAr} - ${nodeB.nameAr}`,
     points: sampled,
     width: 5.2,
-    isRing: false
-  });
+    isRing: false,
+    length
+  };
+  allRoadSegmentsForRendering.push(segObj);
+  arterialRoadSegments.push(segObj);
+  arterialSegmentById[segObj.id] = segObj;
 }
 
-addArterialConnector('el_moneeb', 'hosp_maadi', [new THREE.Vector3(-12, 1.5, 48)]);
-addArterialConnector('autostrad', 'hosp_maadi', [new THREE.Vector3(6, 1.3, 50)]);
-addArterialConnector('hosp_maadi', 'hosp_kasr', [new THREE.Vector3(-5, 0.3, 24)]);
-addArterialConnector('safat_el_laban', 'hosp_kasr', [
-  new THREE.Vector3(-34, 2.2, -20),
-  new THREE.Vector3(-18, 2.4, -4)
-]);
-addArterialConnector('shubra', 'hosp_kasr', [new THREE.Vector3(-14, 0.3, -28)]);
-addArterialConnector('hosp_kasr', 'hosp_nasr', [new THREE.Vector3(16, 0.3, 5)]);
-addArterialConnector('mostorod', 'hosp_nasr', [new THREE.Vector3(34, 0.3, -28)]);
-addArterialConnector('adly_mansour', 'hosp_nasr', [new THREE.Vector3(60, 0.3, 10)]);
-addArterialConnector('suez_road', 'hosp_nasr', [new THREE.Vector3(48, 1.3, 24)]);
+addArterialConnector('el_moneeb', 'hosp_maadi', [new THREE.Vector3(-12, 1.5, 48)], 'Maadi Corniche Axis', 'محور كورنيش المعادي');
+addArterialConnector('autostrad', 'hosp_maadi', [new THREE.Vector3(6, 1.3, 50)], 'Autostrad – Maadi Axis', 'محور الأوتوستراد - المعادي');
+addArterialConnector('hosp_maadi', 'hosp_kasr', [new THREE.Vector3(-5, 0.3, 24)], 'Nile Corniche · Garden City', 'كورنيش النيل · جاردن سيتي');
+addArterialConnector(
+  'safat_el_laban',
+  'hosp_kasr',
+  [new THREE.Vector3(-34, 2.2, -20), new THREE.Vector3(-18, 2.4, -4)],
+  'Safat El-Laban – Downtown Axis',
+  'محور صفط اللبن - وسط البلد'
+);
+addArterialConnector('shubra', 'hosp_kasr', [new THREE.Vector3(-14, 0.3, -28)], 'Ramses – Shubra Axis', 'محور رمسيس - شبرا');
+addArterialConnector('hosp_kasr', 'hosp_nasr', [new THREE.Vector3(16, 0.3, 5)], 'Abbasiya – Nasr City Axis', 'محور العباسية - مدينة نصر');
+addArterialConnector('mostorod', 'hosp_nasr', [new THREE.Vector3(34, 0.3, -28)], 'Gesr El-Suez Axis', 'محور جسر السويس');
+addArterialConnector('adly_mansour', 'hosp_nasr', [new THREE.Vector3(60, 0.3, 10)], 'El-Nozha – Adly Mansour Axis', 'محور النزهة - عدلي منصور');
+addArterialConnector('suez_road', 'hosp_nasr', [new THREE.Vector3(48, 1.3, 24)], 'Almaza – Suez Road Axis', 'محور ألماظة - طريق السويس');
+
+// محاور ربط المستشفيات الإضافية (عند زيادة عدد المستشفيات فوق 3)
+addArterialConnector('mariouteya', 'hosp_haram', [new THREE.Vector3(-52, 0.3, 30)], 'Mariouteya – Haram Axis', 'محور المريوطية - الهرم');
+addArterialConnector('el_haram', 'hosp_haram', [new THREE.Vector3(-60, 0.3, 17)], 'Al-Haram Street Axis', 'شارع الهرم الرئيسي');
+addArterialConnector('king_faisal', 'hosp_haram', [new THREE.Vector3(-62, 0.3, 2)], 'King Faisal Street Axis', 'شارع الملك فيصل');
+addArterialConnector('hosp_haram', 'hosp_kasr', [new THREE.Vector3(-28, 0.3, 12)], 'Giza Square – University Bridge', 'ميدان الجيزة - كوبري الجامعة');
+
+addArterialConnector('shubra', 'hosp_sahel', [new THREE.Vector3(-18, 0.3, -48)], 'Shubra – El-Sahel Street', 'شارع شبرا - الساحل');
+addArterialConnector('mostorod', 'hosp_sahel', [new THREE.Vector3(4, 0.3, -46)], 'Mostorod – El-Sahel Axis', 'محور مسطرد - الساحل');
+addArterialConnector('hosp_sahel', 'hosp_kasr', [new THREE.Vector3(-12, 0.3, -14)], 'Rod El-Farag – Downtown Corniche', 'كورنيش وسط البلد - الساحل');
+
+addArterialConnector('el_marg', 'hosp_heliopolis', [new THREE.Vector3(50, 0.3, -32)], 'El-Marg – Heliopolis Axis', 'محور المرج - مصر الجديدة');
+addArterialConnector('el_salam', 'hosp_heliopolis', [new THREE.Vector3(60, 0.3, -18)], 'Salah Salem – El-Salam Axis', 'محور صلاح سالم - السلام');
+addArterialConnector('hosp_heliopolis', 'hosp_nasr', [new THREE.Vector3(43, 0.3, -10)], 'Heliopolis – Nasr City Axis', 'محور مصر الجديدة - مدينة نصر');
 
 // حساب الطول الإجمالي لمسار مكون من مجموعة نقاط متتالية
 function computePolylineLength(points) {
@@ -402,6 +494,128 @@ function findClosestRingCurveT(worldPoint) {
   return bestT;
 }
 
+// أخذ نقطة واتجاه على أي مقطع طريق (سواء الدائري أو المحاور الداخلية) عند النسبة frac
+function sampleSegmentPointAt(seg, frac) {
+  const pts = seg.points;
+  const clamped = THREE.MathUtils.clamp(frac, 0, 1);
+  const scaled = clamped * (pts.length - 1);
+  const i0 = Math.floor(scaled);
+  const i1 = Math.min(pts.length - 1, i0 + 1);
+  return pts[i0].clone().lerp(pts[i1], scaled - i0);
+}
+
+function getSegmentPoseAt(seg, frac, lateralOffset = 1.65) {
+  const pts = seg.points;
+  const clamped = THREE.MathUtils.clamp(frac, 0, 1);
+  const scaled = clamped * (pts.length - 1);
+  const i0 = Math.floor(scaled);
+  const i1 = Math.min(pts.length - 1, i0 + 1);
+  const centerPos = pts[i0].clone().lerp(pts[i1], scaled - i0);
+  const prevPt = pts[Math.max(0, i0 - (i0 === i1 ? 1 : 0))];
+  const nextPt = pts[Math.min(pts.length - 1, i1 + (i0 === i1 ? 1 : 0))];
+  const dir = new THREE.Vector3().subVectors(nextPt, prevPt);
+  dir.y = 0;
+  if (dir.lengthSq() < 0.0001) dir.set(0, 0, 1);
+  else dir.normalize();
+  const perp = new THREE.Vector3(-dir.z, 0, dir.x);
+  return {
+    pos: centerPos.clone().addScaledVector(perp, lateralOffset),
+    centerPos,
+    yaw: Math.atan2(dir.x, dir.z)
+  };
+}
+
+function findClosestSegmentT(seg, worldPoint) {
+  const pts = seg.points;
+  const n = pts.length - 1;
+  if (n <= 0) return 0;
+  let bestT = 0;
+  let bestSq = Infinity;
+  const ab = new THREE.Vector3();
+  const ap = new THREE.Vector3();
+  const proj = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    ab.subVectors(b, a);
+    ap.subVectors(worldPoint, a);
+    const abSq = ab.lengthSq();
+    const localU = abSq > 0.00001 ? THREE.MathUtils.clamp(ap.dot(ab) / abSq, 0, 1) : 0;
+    proj.copy(a).addScaledVector(ab, localU);
+    const sq = proj.distanceToSquared(worldPoint);
+    if (sq < bestSq) {
+      bestSq = sq;
+      bestT = (i + localU) / n;
+    }
+  }
+  return bestT;
+}
+
+function sampleSegmentSubPolyline(seg, fromFrac, toFrac) {
+  const pts = seg.points;
+  const n = pts.length - 1;
+  const f0 = THREE.MathUtils.clamp(fromFrac, 0, 1);
+  const f1 = THREE.MathUtils.clamp(toFrac, 0, 1);
+  const raw = [sampleSegmentPointAt(seg, f0)];
+  const idx0 = f0 * n;
+  const idx1 = f1 * n;
+  if (f1 >= f0) {
+    for (let k = Math.floor(idx0) + 1; k <= Math.ceil(idx1) - 1; k++) {
+      if (k >= 0 && k < pts.length) raw.push(pts[k].clone());
+    }
+  } else {
+    for (let k = Math.ceil(idx0) - 1; k >= Math.floor(idx1) + 1; k--) {
+      if (k >= 0 && k < pts.length) raw.push(pts[k].clone());
+    }
+  }
+  raw.push(sampleSegmentPointAt(seg, f1));
+  return raw;
+}
+
+function findPathToSegmentPoint(startNodeId, seg, segT) {
+  const pathA = findShortestRoadPath(startNodeId, seg.fromId);
+  const pathB = findShortestRoadPath(startNodeId, seg.toId);
+  const arcA = sampleSegmentSubPolyline(seg, 0, segT);
+  const arcB = sampleSegmentSubPolyline(seg, 1, segT);
+
+  const lenA = pathA ? pathA.totalDistance + computePolylineLength(arcA) : Infinity;
+  const lenB = pathB ? pathB.totalDistance + computePolylineLength(arcB) : Infinity;
+
+  const useA = lenA <= lenB;
+  const basePath = useA ? pathA : pathB;
+  const arcLane = applyLaneOffset(useA ? arcA : arcB, 1.65);
+
+  return {
+    waypoints:
+      basePath && basePath.waypoints.length > 1
+        ? [...basePath.waypoints, ...arcLane.slice(1)]
+        : arcLane,
+    totalDistance: useA ? lenA : lenB
+  };
+}
+
+function findPathFromSegmentPoint(seg, segT, goalNodeId) {
+  const pathA = findShortestRoadPath(seg.fromId, goalNodeId);
+  const pathB = findShortestRoadPath(seg.toId, goalNodeId);
+  const arcA = sampleSegmentSubPolyline(seg, segT, 0);
+  const arcB = sampleSegmentSubPolyline(seg, segT, 1);
+
+  const lenA = pathA ? pathA.totalDistance + computePolylineLength(arcA) : Infinity;
+  const lenB = pathB ? pathB.totalDistance + computePolylineLength(arcB) : Infinity;
+
+  const useA = lenA <= lenB;
+  const basePath = useA ? pathA : pathB;
+  const arcLane = applyLaneOffset(useA ? arcA : arcB, 1.65);
+
+  return {
+    waypoints:
+      basePath && basePath.waypoints.length > 1
+        ? [...arcLane, ...basePath.waypoints.slice(1)]
+        : arcLane,
+    totalDistance: useA ? lenA : lenB
+  };
+}
+
 // ============================================================================
 // 3. تهيئة مشهد Three.js (المصيّر، الكاميرا، أدوات التحكم، والإضاءة)
 // ============================================================================
@@ -504,6 +718,7 @@ scene.add(rimLight);
 // ============================================================================
 
 const ringRoadMeshes = [];
+const allRoadMeshes = [];
 
 // بناء الأرضية الصحراوية، الكتلة العمرانية، مجرى نهر النيل، وأهرامات الجيزة كمعالم جغرافية
 function buildGroundAndNile() {
@@ -677,7 +892,9 @@ function buildRoadNetwork() {
     const mesh = new THREE.Mesh(geo, seg.isRing ? roadMat : arterialMat);
     mesh.receiveShadow = true;
     mesh.castShadow = !isSoftwareGl;
+    mesh.userData.roadSegment = seg;
     scene.add(mesh);
+    allRoadMeshes.push(mesh);
 
     if (seg.isRing) {
       ringRoadMeshes.push(mesh);
@@ -837,7 +1054,7 @@ function buildCairoBuildings() {
       const radial = Math.sqrt(jx * jx + jz * jz);
       if (radial > 106) continue;
       if (!isClearOfRoads(jx, jz, 8.8)) continue;
-      if (hospitals.some((h) => Math.hypot(jx - h.position.x, jz - h.position.z) < 10)) continue;
+      if (allHospitals.some((h) => Math.hypot(jx - h.position.x, jz - h.position.z) < 10)) continue;
 
       const w = 3.2 + rand() * 3.4;
       const d = 3.2 + rand() * 3.4;
@@ -943,6 +1160,8 @@ function createHospitalModel(hosp) {
   const crossH = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.35, 0.75), crossMat);
   crossH.position.set(0, 5.58, -0.6);
   group.add(crossV, crossH);
+  group.visible = hosp.active;
+  hosp.model = group;
 
   scene.add(group);
   return group;
@@ -1127,50 +1346,107 @@ placementReticle.add(reticleOuter, reticlePin);
 placementReticle.visible = false;
 scene.add(placementReticle);
 
-// إنشاء 24 سيارة مدنية بسيطة تسير في الاتجاهين على الطريق الدائري لإضفاء واقعية
+// إنشاء سيارات مرورية تتحرك في الاتجاهين على كامل شبكة الطرق (الطريق الدائري + المحاور الداخلية للقاهرة)
 const trafficCars = [];
+
+function buildClosedTrafficCurve(nodeSequence) {
+  const pts = [];
+  for (let i = 0; i < nodeSequence.length; i++) {
+    const fromId = nodeSequence[i];
+    const toId = nodeSequence[(i + 1) % nodeSequence.length];
+    const edge = (roadGraph[fromId] || []).find((e) => e.to === toId);
+    if (edge && edge.waypoints.length > 0) {
+      for (let w = 0; w < edge.waypoints.length - 1; w++) {
+        pts.push(edge.waypoints[w].clone());
+      }
+    } else {
+      const n = locationById[fromId];
+      if (n) pts.push(new THREE.Vector3(n.x, n.y, n.z));
+    }
+  }
+  return pts.length >= 4 ? new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.25) : null;
+}
+
 function buildRingTraffic() {
   const carColors = [0x94a3b8, 0x38bdf8, 0xfbbf24, 0x64748b, 0xe2e8f0, 0x475569];
   const bodyGeo = new THREE.BoxGeometry(1.3, 0.55, 2.6);
   const cabinGeo = new THREE.BoxGeometry(1.1, 0.45, 1.35);
   const cabinMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.7 });
 
-  const totalCars = 24;
-  for (let i = 0; i < totalCars; i++) {
-    const carGroup = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({
-      color: carColors[i % carColors.length],
-      roughness: 0.4,
-      metalness: 0.35
-    });
-    const body = new THREE.Mesh(bodyGeo, mat);
-    body.position.y = 0.45;
-    const cabin = new THREE.Mesh(cabinGeo, cabinMat);
-    cabin.position.set(0, 0.9, -0.1);
-    carGroup.add(body, cabin);
-    scene.add(carGroup);
+  const cityCircuits = [
+    { curve: ringCurve, count: 24, laneWidth: 1.85, baseSpeed: 0.012 },
+    {
+      curve: buildClosedTrafficCurve(['el_haram', 'hosp_haram', 'hosp_kasr', 'safat_el_laban', 'king_faisal']),
+      count: 6,
+      laneWidth: 1.35,
+      baseSpeed: 0.022
+    },
+    {
+      curve: buildClosedTrafficCurve(['el_moneeb', 'hosp_maadi', 'hosp_kasr', 'hosp_nasr', 'suez_road', 'autostrad']),
+      count: 8,
+      laneWidth: 1.35,
+      baseSpeed: 0.018
+    },
+    {
+      curve: buildClosedTrafficCurve(['shubra', 'hosp_sahel', 'mostorod', 'el_marg', 'hosp_heliopolis', 'hosp_nasr', 'hosp_kasr']),
+      count: 8,
+      laneWidth: 1.35,
+      baseSpeed: 0.017
+    },
+    {
+      curve: buildClosedTrafficCurve(['adly_mansour', 'hosp_nasr', 'hosp_heliopolis', 'el_salam']),
+      count: 6,
+      laneWidth: 1.35,
+      baseSpeed: 0.026
+    },
+    {
+      curve: buildClosedTrafficCurve(['mariouteya', 'hosp_haram', 'hosp_kasr', 'hosp_maadi', 'el_moneeb']),
+      count: 6,
+      laneWidth: 1.35,
+      baseSpeed: 0.020
+    }
+  ];
 
-    const dirSign = i % 2 === 0 ? 1 : -1;
-    trafficCars.push({
-      mesh: carGroup,
-      t: (i / totalCars + (dirSign > 0 ? 0 : 0.02)) % 1,
-      dirSign,
-      speed: (0.011 + (i % 4) * 0.0022) * dirSign,
-      laneOffset: dirSign > 0 ? 1.85 : -1.85
-    });
-  }
+  cityCircuits.forEach((route, routeIdx) => {
+    if (!route.curve) return;
+    for (let i = 0; i < route.count; i++) {
+      const carGroup = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({
+        color: carColors[(i + routeIdx) % carColors.length],
+        roughness: 0.4,
+        metalness: 0.35
+      });
+      const body = new THREE.Mesh(bodyGeo, mat);
+      body.position.y = 0.45;
+      const cabin = new THREE.Mesh(cabinGeo, cabinMat);
+      cabin.position.set(0, 0.9, -0.1);
+      carGroup.add(body, cabin);
+      scene.add(carGroup);
+
+      const dirSign = i % 2 === 0 ? 1 : -1;
+      trafficCars.push({
+        mesh: carGroup,
+        curve: route.curve,
+        t: (i / route.count + (dirSign > 0 ? 0 : 0.03) + routeIdx * 0.07) % 1,
+        dirSign,
+        speed: (route.baseSpeed + (i % 4) * 0.0022) * dirSign,
+        laneOffset: dirSign > 0 ? route.laneWidth : -route.laneWidth
+      });
+    }
+  });
 }
 
-// تحريك سيارات المرور في كل إطار على امتداد منحنى الدائري
+// تحريك جميع السيارات المدنية على الطريق الدائري والمحاور الداخلية في الخريطة كلها
 function updateTraffic(dt) {
   for (let i = 0; i < trafficCars.length; i++) {
     const car = trafficCars[i];
     car.t = (car.t + car.speed * dt + 1) % 1;
 
-    const pt = ringCurve.getPointAt(car.t, _tmpPos);
-    const tangent = ringCurve.getTangentAt(car.t, _tmpDir);
+    const pt = car.curve.getPointAt(car.t, _tmpPos);
+    const tangent = car.curve.getTangentAt(car.t, _tmpDir);
     tangent.y = 0;
-    tangent.normalize();
+    if (tangent.lengthSq() > 0.0001) tangent.normalize();
+    else tangent.set(0, 0, 1);
 
     if (car.dirSign < 0) tangent.negate();
     _tmpPerp.set(-tangent.z, 0, tangent.x);
@@ -1188,15 +1464,30 @@ function updateTraffic(dt) {
 buildGroundAndNile();
 buildRoadNetwork();
 buildCairoBuildings();
-hospitals.forEach((h) => createHospitalModel(h));
+allHospitals.forEach((h) => createHospitalModel(h));
 buildRingTraffic();
+updateTraffic(0);
 
 // ============================================================================
-// 6. حالة المحاكاة: سيارات الإسعاف الـ 4، الحوادث، طابور الانتظار، والإحصائيات
+// 6. حالة المحاكاة: أسطول سيارات الإسعاف القابل للزيادة، الحوادث، والطابور
 // ============================================================================
 
-// نقاط التمركز المبدئية لسيارات الإسعاف الأربع حول الدائري
-const AMBULANCE_STARTS = ['el_haram', 'shubra', 'adly_mansour', 'autostrad'];
+// نقاط التمركز الموزعة حول الدائري لدعم من 1 إلى 12 سيارة إسعاف
+const AMBULANCE_START_POOL = [
+  'el_haram',
+  'shubra',
+  'adly_mansour',
+  'autostrad',
+  'mariouteya',
+  'mostorod',
+  'suez_road',
+  'safat_el_laban',
+  'el_moneeb',
+  'el_marg',
+  'king_faisal',
+  'el_salam'
+];
+let targetAmbulanceCount = 4;
 const ambulances = [];
 
 // حساب موضع واتجاه سيارة الإسعاف داخل حارة الطريق عند عقدة معينة
@@ -1238,52 +1529,142 @@ function getRingPoseAtT(t, lateralOffset = 1.65) {
   };
 }
 
-// تهيئة سيارات الإسعاف الأربع وربط كل سيارة بمجسمها ثلاثي الأبعاد والملصق الطافي الخاص بها
+// إنشاء سيارة إسعاف واحدة بالمؤشر i وإضافتها للمشهد والملصقات
+function spawnSingleAmbulance(index) {
+  const numStr = String(index + 1).padStart(2, '0');
+  const ambId = `AMB-${numStr}`;
+  const startNodeId = AMBULANCE_START_POOL[index % AMBULANCE_START_POOL.length];
+  const startLoc = locationById[startNodeId];
+  const pose = getRingNodeLanePose(startNodeId, 1.65);
+  const model = createAmbulanceModel(numStr, ambId);
+  model.mesh.position.copy(pose.pos);
+  model.mesh.rotation.y = pose.yaw;
+
+  const labelEl = document.createElement('div');
+  labelEl.className = 'amb-label class-AVAILABLE';
+  labelEl.innerHTML = `<span class="amb-label-id">AMBULANCE ${numStr}</span><span class="amb-label-class">AVAILABLE</span>`;
+  labelsLayer.appendChild(labelEl);
+
+  const ambObj = {
+    id: ambId,
+    labelTitle: `AMBULANCE ${numStr}`,
+    homeNodeId: startNodeId,
+    currentNodeId: startNodeId,
+    currentLocationText: `${startLoc.nameEn} · ${startLoc.nameAr}`,
+    destinationText: 'Standby',
+    classification: 'AVAILABLE',
+    vehicleStatus: 'Available',
+    state: 'available',
+    position: pose.pos.clone(),
+    rotationY: pose.yaw,
+    waypoints: [],
+    waypointIndex: 0,
+    speed: 22,
+    pickupTimer: 0,
+    assignedSlot: null,
+    assignedHospital: null,
+    activeTimeAccum: 0,
+    model,
+    labelEl
+  };
+
+  ambulances.push(ambObj);
+  return ambObj;
+}
+
+// تهيئة أسطول سيارات الإسعاف بالعدد المطلوب (الافتراضي 4)
 function createAmbulances() {
-  for (let i = 0; i < 4; i++) {
-    const numStr = `0${i + 1}`;
-    const ambId = `AMB-${numStr}`;
-    const startNodeId = AMBULANCE_STARTS[i];
-    const startLoc = locationById[startNodeId];
-    const pose = getRingNodeLanePose(startNodeId, 1.65);
-    const model = createAmbulanceModel(numStr, ambId);
-    model.mesh.position.copy(pose.pos);
-    model.mesh.rotation.y = pose.yaw;
-
-    const labelEl = document.createElement('div');
-    labelEl.className = 'amb-label class-AVAILABLE';
-    labelEl.innerHTML = `<span class="amb-label-id">AMBULANCE ${numStr}</span><span class="amb-label-class">AVAILABLE</span>`;
-    labelsLayer.appendChild(labelEl);
-
-    ambulances.push({
-      id: ambId,
-      labelTitle: `AMBULANCE ${numStr}`,
-      homeNodeId: startNodeId,
-      currentNodeId: startNodeId,
-      currentLocationText: `${startLoc.nameEn} · ${startLoc.nameAr}`,
-      destinationText: 'Standby',
-      classification: 'AVAILABLE',
-      vehicleStatus: 'Available',
-      state: 'available',
-      position: pose.pos.clone(),
-      rotationY: pose.yaw,
-      waypoints: [],
-      waypointIndex: 0,
-      speed: 22,
-      pickupTimer: 0,
-      assignedSlot: null,
-      assignedHospital: null,
-      activeTimeAccum: 0,
-      model,
-      labelEl
-    });
+  for (let i = 0; i < targetAmbulanceCount; i++) {
+    spawnSingleAmbulance(i);
   }
+}
+
+// تعديل عدد سيارات الإسعاف ديناميكياً أثناء المحاكاة (من 1 إلى 12)
+function setAmbulanceCount(newCount) {
+  const clamped = Math.max(1, Math.min(12, Math.round(Number(newCount) || 4)));
+  targetAmbulanceCount = clamped;
+
+  while (ambulances.length < clamped) {
+    spawnSingleAmbulance(ambulances.length);
+  }
+
+  while (ambulances.length > clamped) {
+    const removed = ambulances.pop();
+    if (followedAmbulanceId === removed.id) {
+      stopFollowingAmbulance();
+    }
+    if (removed.assignedSlot) {
+      const slot = removed.assignedSlot;
+      slot.assignedAmbulanceId = null;
+      slot.status = 'Waiting (Re-queued)';
+      enqueueSlot(slot);
+    }
+    scene.remove(removed.model.mesh);
+    const proxyIdx = ambulanceHitProxies.findIndex((p) => p.userData.ambulanceId === removed.id);
+    if (proxyIdx !== -1) ambulanceHitProxies.splice(proxyIdx, 1);
+    if (removed.labelEl && removed.labelEl.parentNode) {
+      removed.labelEl.parentNode.removeChild(removed.labelEl);
+    }
+  }
+
+  // تصريف الحالات المنتظرة في الطابور إذا تمت إضافة سيارات جديدة
+  while (waitingQueue.length > 0) {
+    if (dispatchMode === 'smart') sortWaitingQueueByPriority();
+    const nextSlot = waitingQueue[0];
+    if (tryDispatchSlot(nextSlot)) {
+      waitingQueue.shift();
+    } else {
+      break;
+    }
+  }
+
+  refreshDashboardUI();
+}
+
+// تعديل عدد المستشفيات النشطة (1–6) وعدد الأسرة لكل مستشفى ديناميكياً
+function setHospitalConfig(newCount, bedsPerHosp) {
+  const count = Math.max(1, Math.min(allHospitals.length, Math.round(Number(newCount) || 3)));
+  const beds = Math.max(5, Math.min(25, Math.round(Number(bedsPerHosp) || 10)));
+  activeHospitalCount = count;
+  defaultBedsPerHospital = beds;
+
+  allHospitals.forEach((h, idx) => {
+    h.active = idx < count;
+    const prevMax = h.maxCapacity;
+    h.maxCapacity = beds;
+    const occupied = Math.max(0, prevMax - h.availableCapacity);
+    h.availableCapacity = Math.max(0, beds - occupied);
+    if (h.model) {
+      h.model.visible = h.active;
+    }
+  });
+
+  // إعادة توجيه أي سيارة متجهة حالياً إلى مستشفى تم تعطيله
+  ambulances.forEach((amb) => {
+    if (amb.state === 'en_route_hospital' && amb.assignedHospital && !amb.assignedHospital.active && amb.assignedSlot) {
+      const inc = amb.assignedSlot.incident;
+      const hospMatch = assignBestHospital(inc);
+      if (hospMatch) {
+        amb.assignedHospital = hospMatch.hospital;
+        amb.destinationText = `${hospMatch.hospital.nameEn} · ${hospMatch.hospital.nameAr}`;
+        amb.assignedSlot.status = `En Route to ${hospMatch.hospital.nameEn}`;
+        const nearNode = getNearestNodeId(amb.position);
+        const reroute = findShortestRoadPath(nearNode, hospMatch.hospital.nodeId);
+        if (reroute) {
+          amb.waypoints = [amb.position.clone(), ...reroute.waypoints];
+          amb.waypointIndex = 1;
+        }
+      }
+    }
+  });
+
+  refreshDashboardUI();
 }
 
 const staticMapLabels = [];
 let showRoadLabels = true;
 
-// إنشاء الملصقات النصية الثابتة فوق أسماء مناطق الدائري والمستشفيات الثلاثة
+// إنشاء الملصقات النصية الثابتة فوق أسماء مناطق الدائري والمستشفيات
 function createStaticLabels() {
   ringNodes.forEach((loc) => {
     const el = document.createElement('div');
@@ -1293,11 +1674,12 @@ function createStaticLabels() {
     staticMapLabels.push({
       el,
       pos: new THREE.Vector3(loc.x, loc.y + 4.8, loc.z),
-      isRoad: true
+      isRoad: true,
+      hospitalId: null
     });
   });
 
-  hospitals.forEach((h) => {
+  allHospitals.forEach((h) => {
     const el = document.createElement('div');
     el.className = 'hospital-label';
     el.innerHTML = `<span class="hosp-tag">H</span>${h.nameEn}`;
@@ -1305,7 +1687,8 @@ function createStaticLabels() {
     staticMapLabels.push({
       el,
       pos: new THREE.Vector3(h.position.x, h.position.y + 6.4, h.position.z),
-      isRoad: false
+      isRoad: false,
+      hospitalId: h.id
     });
   });
 }
@@ -1349,6 +1732,30 @@ const comparisonStats = {
   smart: { count: 0, totalTime: 0, criticalCount: 0, criticalTime: 0 }
 };
 
+// إحصائيات مقارنة الأداء قبل وبعد زيادة عدد سيارات الإسعاف والمستشفيات
+const BASELINE_MAX_AMBULANCES = 4;
+const BASELINE_MAX_HOSPITALS = 3;
+const scaleComparisonStats = {
+  before: {
+    responseCount: 0,
+    responseTime: 0,
+    missionCount: 0,
+    missionTime: 0,
+    configLabel: '4 Amb · 3 Hosp'
+  },
+  after: {
+    responseCount: 0,
+    responseTime: 0,
+    missionCount: 0,
+    missionTime: 0,
+    configLabel: '>4 Amb / >3 Hosp'
+  }
+};
+
+function isScaledConfigActive() {
+  return ambulances.length > BASELINE_MAX_AMBULANCES || activeHospitalCount > BASELINE_MAX_HOSPITALS;
+}
+
 // ============================================================================
 // 7. محرك إنشاء الحوادث متعددة المصابين، طابور الأولوية، والاستحواذ الذكي
 // ============================================================================
@@ -1364,11 +1771,32 @@ function pickRandomInjuryType() {
   return RANDOM_INJURY_TYPES[Math.floor(Math.random() * RANDOM_INJURY_TYPES.length)];
 }
 
-function pickRandomRingLocation() {
-  const occupiedIds = new Set(incidents.map((inc) => inc.nodeId));
-  const freeNodes = ringNodes.filter((n) => !occupiedIds.has(n.id));
+function pickRandomMapIncidentSpot() {
+  const occupiedKeys = new Set();
+  incidents.forEach((inc) => {
+    if (inc.segment) occupiedKeys.add(inc.segment.id);
+    if (inc.nodeId) occupiedKeys.add(inc.nodeId);
+  });
+
+  // 55% interior Cairo & Giza arterial axes, 45% Ring Road nodes & stretches
+  const preferInterior = Math.random() < 0.55 && arterialRoadSegments.length > 0;
+  if (preferInterior) {
+    const freeArt = arterialRoadSegments.filter((seg) => !occupiedKeys.has(seg.id));
+    const pool = freeArt.length > 0 ? freeArt : arterialRoadSegments;
+    const seg = pool[Math.floor(Math.random() * pool.length)];
+    return {
+      type: 'segment',
+      segment: seg,
+      segmentT: 0.28 + Math.random() * 0.44
+    };
+  }
+
+  const freeNodes = ringNodes.filter((n) => !occupiedKeys.has(n.id));
   const pool = freeNodes.length > 0 ? freeNodes : ringNodes;
-  return pool[Math.floor(Math.random() * pool.length)];
+  return {
+    type: 'node',
+    node: pool[Math.floor(Math.random() * pool.length)]
+  };
 }
 
 // إضافة مصاب إلى طابور الانتظار مع ترتيبه حسب الأولوية إذا كان الوضع الذكي مفعلاً
@@ -1408,11 +1836,11 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
-// إنشاء حادث جديد (بمصاب واحد أو عدة مصابين) وتوجيه سيارة إسعاف لكل مصاب أو وضعه في الطابور
+// إنشاء حادث جديد (بمصاب واحد أو عدة مصابين) على أي طريق بالخريطة وتوجيه سيارة إسعاف لكل مصاب أو وضعه في الطابور
 function createEmergencyIncident(options = {}) {
   incidentCounter += 1;
   const classification = options.classification || pickRandomClassification();
-  const totalPatients = Math.max(1, Math.min(10, Math.round(options.injuredCount || (1 + Math.floor(Math.random() * 3)))));
+  const totalPatients = Math.max(1, Math.min(100, Math.round(options.injuredCount || (1 + Math.floor(Math.random() * 3)))));
   const rawInjury = (options.injuryType || '').trim();
   const injuryType = rawInjury || pickRandomInjuryType();
   const id = `INC-${String(incidentCounter).padStart(3, '0')}`;
@@ -1421,8 +1849,20 @@ function createEmergencyIncident(options = {}) {
   let markerPos;
   let locationName;
   let ringT = null;
+  let targetSegment = null;
+  let targetSegmentT = null;
 
-  if (options.customRingT !== undefined && options.customRingT !== null) {
+  if (options.segment && options.segmentT !== undefined && options.segmentT !== null) {
+    targetSegment = options.segment;
+    targetSegmentT = THREE.MathUtils.clamp(options.segmentT, 0.05, 0.95);
+    const pose = getSegmentPoseAt(targetSegment, targetSegmentT, 1.85);
+    markerPos = pose.pos.clone();
+    markerPos.y = Math.max(0.3, markerPos.y - 0.08);
+    const fromLoc = locationById[targetSegment.fromId];
+    const toLoc = locationById[targetSegment.toId];
+    loc = targetSegmentT <= 0.5 ? fromLoc : toLoc;
+    locationName = `${targetSegment.nameEn} · ${targetSegment.nameAr}`;
+  } else if (options.customRingT !== undefined && options.customRingT !== null) {
     ringT = ((options.customRingT % 1) + 1) % 1;
     const pose = getRingPoseAtT(ringT, 2.1);
     markerPos = pose.pos.clone();
@@ -1430,15 +1870,37 @@ function createEmergencyIncident(options = {}) {
     const nearId = getNearestNodeId(markerPos, true);
     loc = locationById[nearId];
     locationName = `Near ${loc.nameEn} · بالقرب من ${loc.nameAr}`;
-  } else {
-    loc =
-      options.locationId && locationById[options.locationId]
-        ? locationById[options.locationId]
-        : pickRandomRingLocation();
+  } else if (options.locationId && arterialSegmentById[options.locationId]) {
+    targetSegment = arterialSegmentById[options.locationId];
+    targetSegmentT = 0.48;
+    const pose = getSegmentPoseAt(targetSegment, targetSegmentT, 1.85);
+    markerPos = pose.pos.clone();
+    markerPos.y = Math.max(0.3, markerPos.y - 0.08);
+    loc = locationById[targetSegment.fromId];
+    locationName = `${targetSegment.nameEn} · ${targetSegment.nameAr}`;
+  } else if (options.locationId && locationById[options.locationId]) {
+    loc = locationById[options.locationId];
     const lanePose = getRingNodeLanePose(loc.id, 2.1);
     markerPos = lanePose.pos.clone();
     markerPos.y = loc.y;
     locationName = `${loc.nameEn} · ${loc.nameAr}`;
+  } else {
+    const picked = pickRandomMapIncidentSpot();
+    if (picked.type === 'segment') {
+      targetSegment = picked.segment;
+      targetSegmentT = picked.segmentT;
+      const pose = getSegmentPoseAt(targetSegment, targetSegmentT, 1.85);
+      markerPos = pose.pos.clone();
+      markerPos.y = Math.max(0.3, markerPos.y - 0.08);
+      loc = locationById[targetSegment.fromId];
+      locationName = `${targetSegment.nameEn} · ${targetSegment.nameAr}`;
+    } else {
+      loc = picked.node;
+      const lanePose = getRingNodeLanePose(loc.id, 2.1);
+      markerPos = lanePose.pos.clone();
+      markerPos.y = loc.y;
+      locationName = `${loc.nameEn} · ${loc.nameAr}`;
+    }
   }
 
   const markerVisual = createIncidentMarkerMesh(classification);
@@ -1452,6 +1914,8 @@ function createEmergencyIncident(options = {}) {
     id,
     nodeId: loc.id,
     ringT,
+    segment: targetSegment,
+    segmentT: targetSegmentT,
     locationName,
     classification,
     injuryType,
@@ -1507,6 +1971,9 @@ function createEmergencyIncident(options = {}) {
 }
 
 function getRouteToIncident(fromNodeId, incident) {
+  if (incident.segment && incident.segmentT !== null) {
+    return findPathToSegmentPoint(fromNodeId, incident.segment, incident.segmentT);
+  }
   if (incident.ringT !== null) {
     return findPathToRingPoint(fromNodeId, incident.ringT);
   }
@@ -1532,17 +1999,21 @@ function findNearestAvailableAmbulance(incident) {
   return bestAmb ? { ambulance: bestAmb, path: bestPath } : null;
 }
 
-// اختيار أنسب مستشفى لنقل المصاب (يوازن بين أقرب مسافة على الطريق وتوفر الأسرة)
+// اختيار أنسب مستشفى نشط لنقل المصاب (يوازن بين أقرب مسافة على الطريق وتوفر الأسرة)
 function assignBestHospital(incident) {
   let bestHosp = null;
   let bestPath = null;
   let bestScore = Infinity;
 
-  for (const hosp of hospitals) {
-    const path =
-      incident.ringT !== null
-        ? findPathFromRingPoint(incident.ringT, hosp.nodeId)
-        : findShortestRoadPath(incident.nodeId, hosp.nodeId);
+  for (const hosp of getActiveHospitals()) {
+    let path;
+    if (incident.segment && incident.segmentT !== null) {
+      path = findPathFromSegmentPoint(incident.segment, incident.segmentT, hosp.nodeId);
+    } else if (incident.ringT !== null) {
+      path = findPathFromRingPoint(incident.ringT, hosp.nodeId);
+    } else {
+      path = findShortestRoadPath(incident.nodeId, hosp.nodeId);
+    }
     if (!path) continue;
     const penalty = hosp.availableCapacity > 0 ? 0 : 10000;
     const score = path.totalDistance + penalty;
@@ -1775,6 +2246,13 @@ function onAmbulanceArrived(amb) {
       comparisonStats[modeKey].criticalTime += responseSeconds;
     }
 
+    // تسجيل زمن الاستجابة في مقارنة التوسع (قبل vs بعد زيادة الإسعاف والمستشفيات)
+    const scaleKey = isScaledConfigActive() ? 'after' : 'before';
+    scaleComparisonStats[scaleKey].responseCount += 1;
+    scaleComparisonStats[scaleKey].responseTime += responseSeconds;
+    scaleComparisonStats[scaleKey].configLabel = `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
+    slot.scaleBucket = scaleKey;
+
     amb.state = 'picking_up';
     amb.pickupTimer = 2.4;
     amb.vehicleStatus = `Picking Up P${slot.patientNumber}/${inc.totalPatients}`;
@@ -1783,6 +2261,13 @@ function onAmbulanceArrived(amb) {
     const hosp = amb.assignedHospital;
     const slot = amb.assignedSlot;
     const inc = slot.incident;
+
+    // تسجيل الزمن الكلي للمهمة حتى التوصيل للمستشفى في مقارنة التوسع
+    const totalMissionSeconds = Math.max(1.0, simTime - slot.createdAt);
+    const missionScaleKey = slot.scaleBucket || (isScaledConfigActive() ? 'after' : 'before');
+    scaleComparisonStats[missionScaleKey].missionCount += 1;
+    scaleComparisonStats[missionScaleKey].missionTime += totalMissionSeconds;
+    scaleComparisonStats[missionScaleKey].configLabel = `${ambulances.length} Amb · ${activeHospitalCount} Hosp`;
 
     // Deduct 1 hospital bed per patient delivered
     if (hosp) {
@@ -1839,7 +2324,7 @@ function onAmbulanceArrived(amb) {
 
 // محاكاة تعافي المرضى داخل المستشفيات وإعادة تحرير الأسرة المشغولة بمرور الوقت
 function updateHospitalDischarges(dt) {
-  for (const hosp of hospitals) {
+  for (const hosp of allHospitals) {
     for (let i = hosp.dischargeTimers.length - 1; i >= 0; i--) {
       hosp.dischargeTimers[i] -= dt;
       if (hosp.dischargeTimers[i] <= 0) {
@@ -1900,12 +2385,13 @@ canvas.addEventListener('pointermove', (e) => {
 
   updatePointerNdc(e.clientX, e.clientY);
   raycaster.setFromCamera(pointerNdc, camera);
-  const hits = raycaster.intersectObjects(ringRoadMeshes, false);
+  const hits = raycaster.intersectObjects(allRoadMeshes, false);
 
-  if (hits.length > 0) {
-    const t = findClosestRingCurveT(hits[0].point);
-    const pose = getRingPoseAtT(t, 0);
-    placementReticle.position.set(pose.pos.x, pose.pos.y - 0.05, pose.pos.z);
+  if (hits.length > 0 && hits[0].object.userData.roadSegment) {
+    const seg = hits[0].object.userData.roadSegment;
+    const segT = findClosestSegmentT(seg, hits[0].point);
+    const pose = getSegmentPoseAt(seg, segT, 0);
+    placementReticle.position.set(pose.centerPos.x, pose.centerPos.y - 0.05, pose.centerPos.z);
     placementReticle.visible = true;
     updateReticleAppearance();
   } else {
@@ -1925,9 +2411,10 @@ canvas.addEventListener('pointerup', (e) => {
   raycaster.setFromCamera(pointerNdc, camera);
 
   if (placementMode.active) {
-    const roadHits = raycaster.intersectObjects(ringRoadMeshes, false);
-    if (roadHits.length > 0) {
-      const t = findClosestRingCurveT(roadHits[0].point);
+    const roadHits = raycaster.intersectObjects(allRoadMeshes, false);
+    if (roadHits.length > 0 && roadHits[0].object.userData.roadSegment) {
+      const seg = roadHits[0].object.userData.roadSegment;
+      const segT = findClosestSegmentT(seg, roadHits[0].point);
       const forcedClass = placementMode.severity === 'RANDOM' ? null : placementMode.severity;
       const injuredCount = parseInt(ui.mapInjuredCount.value, 10) || 1;
       const injuryType = ui.mapInjuryType.value.trim() || 'Road Collision';
@@ -1935,7 +2422,8 @@ canvas.addEventListener('pointerup', (e) => {
         classification: forcedClass,
         injuredCount,
         injuryType,
-        customRingT: t
+        segment: seg,
+        segmentT: segT
       });
     }
     return;
@@ -2067,6 +2555,13 @@ function updateProjectedLabels() {
       item.el.classList.add('hidden-label');
       continue;
     }
+    if (!item.isRoad && item.hospitalId) {
+      const hosp = allHospitals.find((h) => h.id === item.hospitalId);
+      if (hosp && !hosp.active) {
+        item.el.style.display = 'none';
+        continue;
+      }
+    }
     item.el.classList.remove('hidden-label');
     const screen = projectToScreen(item.pos, width, height);
     if (!screen || screen.x < -60 || screen.x > width + 60 || screen.y < -30 || screen.y > height + 30) {
@@ -2165,16 +2660,71 @@ const ui = {
   cmpSmartCrit: document.getElementById('cmp-smart-crit'),
   cmpSmartCount: document.getElementById('cmp-smart-count'),
   cmpGainNote: document.getElementById('cmp-gain-note'),
-  btnClearCompare: document.getElementById('btn-clear-compare')
+  btnClearCompare: document.getElementById('btn-clear-compare'),
+
+  // عناصر حقول إدخال عدد سيارات الإسعاف والمستشفيات ومقارنة التوسع
+  ambFleetBadge: document.getElementById('amb-fleet-badge'),
+  inputAmbulanceCount: document.getElementById('input-ambulance-count'),
+  btnApplyAmbulances: document.getElementById('btn-apply-ambulances'),
+  hospCountBadge: document.getElementById('hosp-count-badge'),
+  inputHospitalCount: document.getElementById('input-hospital-count'),
+  inputHospitalBeds: document.getElementById('input-hospital-beds'),
+  btnApplyHospitals: document.getElementById('btn-apply-hospitals'),
+  openResultsLinks: document.querySelectorAll('.js-open-results'),
+  scmpBeforeSetup: document.getElementById('scmp-before-setup'),
+  scmpBeforeResp: document.getElementById('scmp-before-resp'),
+  scmpBeforeMiss: document.getElementById('scmp-before-miss'),
+  scmpBeforeCount: document.getElementById('scmp-before-count'),
+  scmpAfterSetup: document.getElementById('scmp-after-setup'),
+  scmpAfterResp: document.getElementById('scmp-after-resp'),
+  scmpAfterMiss: document.getElementById('scmp-after-miss'),
+  scmpAfterCount: document.getElementById('scmp-after-count'),
+  scmpGainNote: document.getElementById('scmp-gain-note'),
+  btnClearScaleCompare: document.getElementById('btn-clear-scale-compare'),
+
+  // عناصر نافذة الدليل التفاعلي للعرض التقديمي (Presentation Tour Modal)
+  btnOpenTour: document.getElementById('btn-open-tour'),
+  tourModal: document.getElementById('tour-modal'),
+  btnCloseTour: document.getElementById('btn-close-tour'),
+  tourCounter: document.getElementById('tour-counter'),
+  tourLangButtons: document.querySelectorAll('.tour-lang-btn'),
+  tourStepsBar: document.getElementById('tour-steps-bar'),
+  tourTitleEn: document.getElementById('tour-slide-title-en'),
+  tourTitleAr: document.getElementById('tour-slide-title-ar'),
+  tourColumns: document.getElementById('tour-columns'),
+  tourCardEn: document.getElementById('tour-card-en'),
+  tourCardAr: document.getElementById('tour-card-ar'),
+  tourSummaryEn: document.getElementById('tour-summary-en'),
+  tourSummaryAr: document.getElementById('tour-summary-ar'),
+  tourPointsEn: document.getElementById('tour-points-en'),
+  tourPointsAr: document.getElementById('tour-points-ar'),
+  tourActionBar: document.getElementById('tour-action-bar'),
+  tourActionDesc: document.getElementById('tour-action-desc'),
+  btnTourAction: document.getElementById('btn-tour-action'),
+  btnTourPrev: document.getElementById('btn-tour-prev'),
+  btnTourNext: document.getElementById('btn-tour-next')
 };
 
-// Populate Ring Road location dropdown in Incident Composer
+// Populate whole-map location dropdown (Ring Road + Cairo/Giza Interior Axes) in Incident Composer
+const ringGroupEl = document.createElement('optgroup');
+ringGroupEl.label = 'Cairo Ring Road Interchanges · تقاطعات الدائري';
 ringNodes.forEach((loc) => {
   const opt = document.createElement('option');
   opt.value = loc.id;
   opt.textContent = `${loc.nameEn} · ${loc.nameAr}`;
-  ui.inputLocation.appendChild(opt);
+  ringGroupEl.appendChild(opt);
 });
+ui.inputLocation.appendChild(ringGroupEl);
+
+const interiorGroupEl = document.createElement('optgroup');
+interiorGroupEl.label = 'Cairo & Giza Interior Axes · المحاور الداخلية';
+arterialRoadSegments.forEach((seg) => {
+  const opt = document.createElement('option');
+  opt.value = seg.id;
+  opt.textContent = `${seg.nameEn} · ${seg.nameAr}`;
+  interiorGroupEl.appendChild(opt);
+});
+ui.inputLocation.appendChild(interiorGroupEl);
 
 function formatSimClock(seconds) {
   const mins = Math.floor(seconds / 60);
@@ -2249,10 +2799,54 @@ function refreshComparisonUI() {
   }
 }
 
+// تحديث لوحة مقارنة الزمن قبل وبعد زيادة عدد المستشفيات وسيارات الإسعاف
+function refreshScaleComparisonUI() {
+  const b = scaleComparisonStats.before;
+  const a = scaleComparisonStats.after;
+
+  ui.scmpBeforeSetup.textContent = b.configLabel;
+  ui.scmpBeforeResp.textContent =
+    b.responseCount > 0 ? `${(b.responseTime / b.responseCount).toFixed(1)}s` : '--';
+  ui.scmpBeforeMiss.textContent =
+    b.missionCount > 0 ? `${(b.missionTime / b.missionCount).toFixed(1)}s` : '--';
+  ui.scmpBeforeCount.textContent = String(b.missionCount);
+
+  ui.scmpAfterSetup.textContent = a.configLabel;
+  ui.scmpAfterResp.textContent =
+    a.responseCount > 0 ? `${(a.responseTime / a.responseCount).toFixed(1)}s` : '--';
+  ui.scmpAfterMiss.textContent =
+    a.missionCount > 0 ? `${(a.missionTime / a.missionCount).toFixed(1)}s` : '--';
+  ui.scmpAfterCount.textContent = String(a.missionCount);
+
+  if (b.missionCount > 0 && a.missionCount > 0) {
+    const bMiss = b.missionTime / b.missionCount;
+    const aMiss = a.missionTime / a.missionCount;
+    const bResp = b.responseCount > 0 ? b.responseTime / b.responseCount : 0;
+    const aResp = a.responseCount > 0 ? a.responseTime / a.responseCount : 0;
+    const missGainPct = Math.round(((bMiss - aMiss) / bMiss) * 100);
+    const respGainPct = bResp > 0 ? Math.round(((bResp - aResp) / bResp) * 100) : 0;
+
+    if (missGainPct > 0 || respGainPct > 0) {
+      ui.scmpGainNote.textContent = `Scaling reduced Total Mission Time by ${missGainPct}% (${aMiss.toFixed(1)}s vs ${bMiss.toFixed(1)}s) and Response Time by ${respGainPct}% (${aResp.toFixed(1)}s vs ${bResp.toFixed(1)}s).`;
+      ui.scmpGainNote.className = 'compare-gain positive';
+    } else {
+      ui.scmpGainNote.textContent = `Baseline: ${bMiss.toFixed(1)}s total · Scaled: ${aMiss.toFixed(1)}s total. Try Busy Wave (6) to see larger queue reductions.`;
+      ui.scmpGainNote.className = 'compare-gain';
+    }
+  } else {
+    ui.scmpGainNote.textContent = 'Run incidents at Baseline (4 Amb, 3 Hosp), then increase Ambulances or Hospitals to compare times.';
+    ui.scmpGainNote.className = 'compare-gain';
+  }
+}
+
 // تحديث جميع أرقام وبطاقات لوحة القيادة (الإحصائيات، السيارات، الحوادث، المستشفيات، والنتائج)
 function refreshDashboardUI() {
   const activeAmbs = ambulances.filter((a) => a.state !== 'available' && a.state !== 'returning').length;
   const availAmbs = ambulances.length - activeAmbs;
+  const activeHospitals = getActiveHospitals();
+
+  ui.ambFleetBadge.textContent = `${ambulances.length} Units`;
+  ui.hospCountBadge.textContent = `${activeHospitals.length} Active Centers`;
 
   ui.statTotal.textContent = String(simStats.totalIncidents);
   ui.statPatients.textContent = String(simStats.totalPatients);
@@ -2288,7 +2882,7 @@ function refreshDashboardUI() {
 
   ui.activeIncidentCount.textContent = `${incidents.length} active`;
   if (incidents.length === 0) {
-    ui.incidentList.innerHTML = `<div class="empty-note">No active incidents. Use Generate Emergency or click the Ring Road.</div>`;
+    ui.incidentList.innerHTML = `<div class="empty-note">No active incidents. Use Generate Emergency or click any road on the map.</div>`;
   } else {
     ui.incidentList.innerHTML = incidents
       .map((inc) => {
@@ -2308,7 +2902,7 @@ function refreshDashboardUI() {
       .join('');
   }
 
-  ui.hospitalList.innerHTML = hospitals
+  ui.hospitalList.innerHTML = activeHospitals
     .map((h) => {
       const st = getHospitalStatus(h);
       return `
@@ -2362,7 +2956,7 @@ function refreshDashboardUI() {
   ui.barUrgent.style.width = `${(simStats.urgentCases / totalCases) * 100}%`;
   ui.barNormal.style.width = `${(simStats.normalCases / totalCases) * 100}%`;
 
-  ui.resHospitalRows.innerHTML = hospitals
+  ui.resHospitalRows.innerHTML = activeHospitals
     .map(
       (h) => `
       <div class="res-hosp-row">
@@ -2387,6 +2981,7 @@ function refreshDashboardUI() {
   }
 
   refreshComparisonUI();
+  refreshScaleComparisonUI();
 }
 
 // ============================================================================
@@ -2401,23 +2996,28 @@ const SECTION_TITLES = {
   results: 'Simulation Results'
 };
 
+// دالة موحدة للتبديل بين أقسام القائمة الجانبية (تُستخدم عند النقر أو أثناء الجولة التعريفية)
+function switchDashboardSection(section) {
+  ui.navButtons.forEach((b) => {
+    b.classList.toggle('active', b.dataset.section === section);
+  });
+  ui.viewTitle.textContent = SECTION_TITLES[section] || 'Command Center';
+
+  if (section === 'map') {
+    ui.inspectorPanel.classList.add('collapsed');
+  } else {
+    ui.inspectorPanel.classList.remove('collapsed');
+    ui.inspectorViews.forEach((v) => v.classList.remove('active'));
+    const targetPanel = document.getElementById(`panel-${section}`);
+    if (targetPanel) targetPanel.classList.add('active');
+  }
+
+  requestAnimationFrame(handleResize);
+}
+
 ui.navButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
-    const section = btn.dataset.section;
-    ui.navButtons.forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    ui.viewTitle.textContent = SECTION_TITLES[section] || 'Command Center';
-
-    if (section === 'map') {
-      ui.inspectorPanel.classList.add('collapsed');
-    } else {
-      ui.inspectorPanel.classList.remove('collapsed');
-      ui.inspectorViews.forEach((v) => v.classList.remove('active'));
-      const targetPanel = document.getElementById(`panel-${section}`);
-      if (targetPanel) targetPanel.classList.add('active');
-    }
-
-    requestAnimationFrame(handleResize);
+    switchDashboardSection(btn.dataset.section);
   });
 });
 
@@ -2471,7 +3071,7 @@ ui.btnReset.addEventListener('click', () => {
   simStats.respondedCount = 0;
   simStats.missionLog.length = 0;
 
-  hospitals.forEach((h) => {
+  allHospitals.forEach((h) => {
     h.availableCapacity = h.maxCapacity;
     h.receivedCases = 0;
     h.dischargeTimers.length = 0;
@@ -2642,6 +3242,358 @@ ui.btnClearCompare.addEventListener('click', () => {
   refreshComparisonUI();
 });
 
+// أحداث تطبيق عدد سيارات الإسعاف والمستشفيات وتصفير جدول مقارنة التوسع
+ui.btnApplyAmbulances.addEventListener('click', () => {
+  const val = parseInt(ui.inputAmbulanceCount.value, 10) || 4;
+  const clamped = Math.max(1, Math.min(12, val));
+  ui.inputAmbulanceCount.value = String(clamped);
+  setAmbulanceCount(clamped);
+});
+
+ui.inputAmbulanceCount.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') ui.btnApplyAmbulances.click();
+});
+
+ui.btnApplyHospitals.addEventListener('click', () => {
+  const hospVal = Math.max(1, Math.min(6, parseInt(ui.inputHospitalCount.value, 10) || 3));
+  const bedsVal = Math.max(5, Math.min(25, parseInt(ui.inputHospitalBeds.value, 10) || 10));
+  ui.inputHospitalCount.value = String(hospVal);
+  ui.inputHospitalBeds.value = String(bedsVal);
+  setHospitalConfig(hospVal, bedsVal);
+});
+
+ui.inputHospitalCount.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') ui.btnApplyHospitals.click();
+});
+
+ui.inputHospitalBeds.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') ui.btnApplyHospitals.click();
+});
+
+ui.openResultsLinks.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    switchDashboardSection('results');
+  });
+});
+
+ui.btnClearScaleCompare.addEventListener('click', () => {
+  scaleComparisonStats.before = {
+    responseCount: 0,
+    responseTime: 0,
+    missionCount: 0,
+    missionTime: 0,
+    configLabel: '4 Amb · 3 Hosp'
+  };
+  scaleComparisonStats.after = {
+    responseCount: 0,
+    responseTime: 0,
+    missionCount: 0,
+    missionTime: 0,
+    configLabel: '>4 Amb / >3 Hosp'
+  };
+  refreshScaleComparisonUI();
+});
+
+// ============================================================================
+// 12B. الدليل التفاعلي للعرض التقديمي (INTERACTIVE BILINGUAL PRESENTATION TOUR)
+// ============================================================================
+
+const TOUR_SLIDES = [
+  {
+    tabLabel: '1. Overview',
+    section: 'command',
+    titleEn: '1. Project Problem & Solution Overview',
+    titleAr: '١. فكرة المشروع والمشكلة التي يحلها (NAJDA)',
+    summaryEn:
+      'NAJDA simulates 3D emergency ambulance dispatch along Greater Cairo’s Ring Road, replacing slow first-come queues with severity-aware smart routing.',
+    summaryAr:
+      'نظام NAJDA هو محاكاة ثلاثية الأبعاد لإدارة سيارات الإسعاف على الطريق الدائري بالقاهرة الكبرى، ويحل مشكلة تأخر الاستجابة للحالات الحرجة الناتج عن التوجيه التقليدي.',
+    pointsEn: [
+      'Inputs: Emergency classification (Critical / Urgent / Normal), injured count (1–100), injury type, and Ring Road location.',
+      'Outputs: Real-time 3D routing, hospital bed tracking, response time analytics, and FIFO vs. Smart Priority comparison.',
+      'Built strictly with HTML, CSS, Vanilla JavaScript, and Three.js.'
+    ],
+    pointsAr: [
+      'المدخلات: تصنيف الحالة (حرج / عاجل / عادي)، عدد المصابين (1–100)، نوع الإصابة، وموقع الحادث على الدائري.',
+      'المخرجات: توجيه حي على خريطة 3D، تحديث أسرة المستشفيات، حساب زمن الاستجابة، ومقارنة الأداء قبل وبعد التوجيه الذكي.',
+      'مبني بالكامل باستخدام HTML و CSS و Vanilla JavaScript و Three.js.'
+    ],
+    actionDesc: 'Start the live simulation right now · تشغيل المحاكاة الحية الآن',
+    actionBtn: 'Start Simulation · تشغيل المحاكاة',
+    runAction: () => {
+      if (!isRunning) ui.btnStart.click();
+    }
+  },
+  {
+    tabLabel: '2. Command Center',
+    section: 'command',
+    titleEn: '2. Command Center & Incident Composer',
+    titleAr: '٢. مركز القيادة وإنشاء الحوادث متعددة المصابين',
+    summaryEn:
+      'The Command Center pairs topbar simulation controls and live KPI counters with an active fleet and incident queue monitor.',
+    summaryAr:
+      'تجمع شاشة مركز القيادة بين أزرار التحكم العلوية وشريط الإحصائيات اللحظية ولوحة متابعة سيارات الإسعاف والحوادث النشطة والمنتظرة.',
+    pointsEn: [
+      'Topbar Controls: Start, Pause, Reset, Simulation Speed (1x / 2x / 3x), and Dispatch Mode toggle.',
+      'Generate Emergency: Opens a form to set injured patient count, injury type, classification, and interchange.',
+      'Multi-Patient Dispatch: Assigns 1 ambulance per injured patient while remaining patients wait in the queue.'
+    ],
+    pointsAr: [
+      'شريط التحكم العلوي: تشغيل، إيقاف مؤقت، إعادة ضبط، سرعات المحاكاة (1x / 2x / 3x)، والتبديل بين التوجيه الذكي و FIFO.',
+      'زر Generate Emergency: يفتح نافذة لتحديد عدد المصابين ونوع الإصابة والتصنيف ومكان الحادث.',
+      'تعدد المصابين: يتم توجيه سيارة إسعاف لكل مصاب مع وضع الباقي في طابور الانتظار.'
+    ],
+    actionDesc: 'Generate a sample multi-patient incident · توليد حادث متعدد المصابين للتجربة',
+    actionBtn: 'Spawn 2-Patient Critical Incident · توليد حادث بمصابَين',
+    runAction: () => {
+      createEmergencyIncident({
+        classification: 'CRITICAL',
+        injuredCount: 2,
+        injuryType: 'Multi-Vehicle Pileup'
+      });
+      if (!isRunning) ui.btnStart.click();
+    }
+  },
+  {
+    tabLabel: '3. 3D Ring Road',
+    section: 'map',
+    titleEn: '3. 3D Cairo Ring Road Map & Click-to-Spawn',
+    titleAr: '٣. خريطة الطريق الدائري 3D والإضافة بالضغط المباشر',
+    summaryEn:
+      'Selecting 3D Ring Road Map expands the interactive Cairo geography with 12 Ring Road interchanges, the Nile, bridges, and live traffic.',
+    summaryAr:
+      'تغطي الخريطة 12 منطقة وتقاطعاً على الطريق الدائري بترتيبها الجغرافي الحقيقي (المنيب، المريوطية، الهرم، فيصل، صفط اللبن، شبرا، مسطرد، المرج، السلام، عدلي منصور، السويس، الأوتوستراد).',
+    pointsEn: [
+      'Elevated isometric camera supports mouse rotation, zoom, pan, and smooth Reset Camera.',
+      'Click Road to Spawn: Set injured count, injury type, and severity, then click any road on the map (Ring Road or interior Cairo axes) to place an incident.',
+      '3D markers display incident ID, classification color, injury type, and remaining injured count.'
+    ],
+    pointsAr: [
+      'كاميرا علوية تدعم التدوير والتقريب والتحريك بالماوس مع زر إعادة الضبط.',
+      'وضع Click Road to Spawn: يتيح إضافة حادث بالضغط مباشرة بالماوس على أي طريق بالخريطة (الدائري أو المحاور الداخلية) مع تحديد عدد المصابين.',
+      'تظهر علامة ثلاثية الأبعاد فوق الحادث توضح التصنيف والعدد المتبقي للمصابين.'
+    ],
+    actionDesc: 'Activate click-to-spawn mode and jump to the map · تفعيل النقر على الطرق وعرض الخريطة',
+    actionBtn: 'Enable Click-Road Mode & View Map · تفعيل الوضع وعرض الخريطة',
+    runAction: () => {
+      if (!placementMode.active) ui.btnPlaceMode.click();
+      closeTourModal();
+    }
+  },
+  {
+    tabLabel: '4. Ambulances',
+    section: 'ambulances',
+    titleEn: '4. Configurable 3D Ambulance Fleet & Follow Camera',
+    titleAr: '٤. أسطول سيارات الإسعاف القابل للزيادة وكاميرا التتبع',
+    summaryEn:
+      'Start with 4 ambulances or scale up to 12 via the fleet input. Every ambulance follows Ring Road lanes with a live floating label.',
+    summaryAr:
+      'يمكنك تعديل عدد سيارات الإسعاف من 1 إلى 12 سيارة عبر حقل الإدخال، وتسير كل سيارة على حارات الدائري وفوقها ملصق حي يتبعها.',
+    pointsEn: [
+      'Fleet Size Input (1–12): Increase ambulances at any time and watch waiting incidents dispatch immediately.',
+      'Floating Labels: Show AMBULANCE 01–12 and live status (CRITICAL Red, URGENT Orange, NORMAL Green, AVAILABLE Gray).',
+      'Follow Camera: Click any ambulance in 3D or press Follow on its card to track it dynamically.'
+    ],
+    pointsAr: [
+      'حقل عدد سيارات الإسعاف (1–12): زوّد الأسطول في أي وقت لتقليل زمن الانتظار والاستجابة.',
+      'ملصق حي فوق كل سيارة يوضح رقمها وحالتها (حرج أحمر، عاجل برتقالي، عادي أخضر، متاح رمادي).',
+      'كاميرا التتبع: اضغط Follow بجانب أي سيارة أو اضغط على السيارة بالخريطة لتتبعها لحظياً.'
+    ],
+    actionDesc: 'Track AMBULANCE 01 in 3D · تتبع سيارة الإسعاف الأولى بالخريطة',
+    actionBtn: 'Follow AMBULANCE 01 & Close · تتبع سيارة 01',
+    runAction: () => {
+      startFollowingAmbulance('AMB-01');
+      closeTourModal();
+    }
+  },
+  {
+    tabLabel: '5. Hospitals',
+    section: 'hospitals',
+    titleEn: '5. Configurable Greater Cairo Hospitals & Bed Capacity',
+    titleAr: '٥. مستشفيات القاهرة الكبرى والتحكم في عددها والأسرة',
+    summaryEn:
+      'Scale from 3 baseline Cairo hospitals up to 6 connected centers and customize bed capacity per hospital.',
+    summaryAr:
+      'يمكنك زيادة عدد المستشفيات من 3 حتى 6 مستشفيات متصلة بمحاور الدائري، مع ضبط عدد الأسرة في كل مستشفى.',
+    pointsEn: [
+      'Hospitals Input (1–6) & Beds Input (5–25): Dynamically opens extra Cairo hospital hubs in 3D.',
+      'Smart Hospital Selection: Balances road travel distance and available bed capacity.',
+      'Per-Patient Bed Deduction: Deducts 1 bed per delivered patient and recovers beds over time.'
+    ],
+    pointsAr: [
+      'حقول عدد المستشفيات (1–6) والأسرة: تظهر المستشفيات الإضافية فوراً على الخريطة ثلاثية الأبعاد.',
+      'يختار النظام المستشفى الأنسب بناءً على أقصر مسافة على الطريق وتوفر الأسرة.',
+      'يتم خصم سرير واحد عن كل مصاب يصل للمستشفى مع تعافٍ تدريجي للأسرة.'
+    ]
+  },
+  {
+    tabLabel: '6. Smart vs FIFO',
+    section: 'command',
+    titleEn: '6. Smart Priority vs. Standard FIFO Dispatch',
+    titleAr: '٦. الفرق بين التوجيه الذكي (Smart) والتقليدي (FIFO)',
+    summaryEn:
+      'Compare traditional First-In First-Out queuing against Smart Priority preemption during heavy incident waves.',
+    summaryAr:
+      'يوضح النظام الفرق بين الطابور التقليدي (FIFO) الذي يخدم البلاغات حسب وقت وصولها، والتوجيه الذكي الذي يعطي الأولوية لخطورة الحالة.',
+    pointsEn: [
+      'Standard FIFO: Dispatches strictly in arrival order—Critical cases wait behind earlier Normal cases.',
+      'Smart Priority: Sorts the waiting queue (Critical > Urgent > Normal) and preempts en-route Normal dispatches when a Critical emergency occurs.',
+      'Busy Wave (6): Spawns 6 mixed incidents at once to demonstrate queue sorting and preemption live.'
+    ],
+    pointsAr: [
+      'التوجيه التقليدي (FIFO): يعالج البلاغات بالترتيب الزمني فقط، مما يؤخر الحالات الحرجة وقت الزحام.',
+      'التوجيه الذكي (Smart Priority): يرتّب الطابور حسب الخطورة، ويحوّل سيارة متجهة لحالة عادية لإنقاذ حالة حرجة فوراً.',
+      'زر Busy Wave (6): يولّد 6 بلاغات متزامنة لاختبار الطابور والأولوية.'
+    ],
+    actionDesc: 'Trigger 6 mixed incidents in Smart Priority mode · تشغيل موجة ازدحام بالوضع الذكي',
+    actionBtn: 'Trigger Busy Wave (6) · تشغيل موجة الازدحام',
+    runAction: () => {
+      dispatchMode = 'smart';
+      ui.strategyButtons.forEach((b) => b.classList.toggle('active', b.dataset.mode === 'smart'));
+      ui.btnBusyWave.click();
+    }
+  },
+  {
+    tabLabel: '7. Live Results',
+    section: 'results',
+    titleEn: '7. Live Results & Before/After Scaling Comparison',
+    titleAr: '٧. نتائج المحاكاة ومقارنة الوقت قبل وبعد زيادة الموارد',
+    summaryEn:
+      'All statistics calculate live from simulation events, including Before vs. After comparisons for both Dispatch Mode and Fleet/Hospital scaling.',
+    summaryAr:
+      'تُحسب جميع الإحصائيات لحظياً من الأحداث الفعلية، وتشمل مقارنة الوقت قبل وبعد التوجيه الذكي وكذلك قبل وبعد زيادة سيارات الإسعاف والمستشفيات.',
+    pointsEn: [
+      'Tracks Total Incidents, Injured, Completed Missions, Average Response Time, and Fleet Utilization.',
+      'Before vs. After Fleet & Hospital Scaling: Compares Response Time and Total Hospital Mission Time between Baseline (4 Amb, 3 Hosp) and Scaled setups.',
+      'Also compares Standard FIFO vs. Smart Priority Critical response speed and logs every dispatch.'
+    ],
+    pointsAr: [
+      'حساب إجمالي الحوادث والمصابين، المهام المكتملة، متوسط زمن الاستجابة، ونسبة استغلال السيارات.',
+      'مقارنة قبل وبعد زيادة الموارد: تقيس فرق زمن الاستجابة والزمن الكلي للوصول للمستشفى بين الأساس (4 سيارات و3 مستشفيات) وبعد الزيادة.',
+      'عرض توزيع الحالات وحصيلة كل مستشفى وسجل التحويلات الفورية.'
+    ],
+    actionDesc: 'Inspect the live Results panel · عرض لوحة النتائج الحية الآن',
+    actionBtn: 'Close & View Results · إغلاق وعرض النتائج',
+    runAction: () => {
+      closeTourModal();
+    }
+  }
+];
+
+let tourCurrentStep = 0;
+let tourLangMode = 'both';
+
+function renderTourModal() {
+  const slide = TOUR_SLIDES[tourCurrentStep];
+  if (!slide) return;
+
+  // مزامنة القسم النشط في اللوحة الخلفية ليرى الحضور الصفحة المشروحة مباشرة
+  switchDashboardSection(slide.section);
+
+  ui.tourCounter.textContent = `${tourCurrentStep + 1} / ${TOUR_SLIDES.length}`;
+  ui.tourTitleEn.textContent = slide.titleEn;
+  ui.tourTitleAr.textContent = slide.titleAr;
+  ui.tourSummaryEn.textContent = slide.summaryEn;
+  ui.tourSummaryAr.textContent = slide.summaryAr;
+
+  ui.tourPointsEn.innerHTML = slide.pointsEn.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('');
+  ui.tourPointsAr.innerHTML = slide.pointsAr.map((pt) => `<li>${escapeHtml(pt)}</li>`).join('');
+
+  ui.tourCardEn.classList.toggle('hidden', tourLangMode === 'ar');
+  ui.tourCardAr.classList.toggle('hidden', tourLangMode === 'en');
+  ui.tourColumns.classList.toggle('single-col', tourLangMode !== 'both');
+
+  ui.tourStepsBar.innerHTML = TOUR_SLIDES.map(
+    (s, idx) =>
+      `<button type="button" class="tour-step-tab ${idx === tourCurrentStep ? 'active' : ''}" data-step="${idx}">${escapeHtml(s.tabLabel)}</button>`
+  ).join('');
+
+  ui.tourStepsBar.querySelectorAll('.tour-step-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      tourCurrentStep = Number(tab.dataset.step) || 0;
+      renderTourModal();
+    });
+  });
+
+  if (slide.runAction && slide.actionBtn) {
+    ui.tourActionBar.classList.remove('hidden');
+    ui.tourActionDesc.textContent = slide.actionDesc || '';
+    ui.btnTourAction.textContent = slide.actionBtn;
+  } else {
+    ui.tourActionBar.classList.add('hidden');
+  }
+
+  ui.btnTourPrev.disabled = tourCurrentStep === 0;
+  ui.btnTourNext.textContent =
+    tourCurrentStep === TOUR_SLIDES.length - 1 ? 'Finish · إنهاء' : 'Next · التالي';
+}
+
+function openTourModal(stepIndex = 0) {
+  tourCurrentStep = Math.max(0, Math.min(TOUR_SLIDES.length - 1, stepIndex));
+  ui.tourModal.classList.remove('hidden');
+  renderTourModal();
+}
+
+function closeTourModal() {
+  ui.tourModal.classList.add('hidden');
+}
+
+ui.btnOpenTour.addEventListener('click', () => openTourModal(0));
+ui.btnCloseTour.addEventListener('click', closeTourModal);
+
+ui.tourModal.addEventListener('click', (e) => {
+  if (e.target === ui.tourModal) closeTourModal();
+});
+
+ui.tourLangButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    tourLangMode = btn.dataset.lang || 'both';
+    ui.tourLangButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTourModal();
+  });
+});
+
+ui.btnTourPrev.addEventListener('click', () => {
+  if (tourCurrentStep > 0) {
+    tourCurrentStep -= 1;
+    renderTourModal();
+  }
+});
+
+ui.btnTourNext.addEventListener('click', () => {
+  if (tourCurrentStep < TOUR_SLIDES.length - 1) {
+    tourCurrentStep += 1;
+    renderTourModal();
+  } else {
+    closeTourModal();
+  }
+});
+
+ui.btnTourAction.addEventListener('click', () => {
+  const slide = TOUR_SLIDES[tourCurrentStep];
+  if (slide && typeof slide.runAction === 'function') {
+    slide.runAction();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (ui.tourModal.classList.contains('hidden')) return;
+  if (e.key === 'Escape') {
+    closeTourModal();
+  } else if (e.key === 'ArrowRight') {
+    if (tourCurrentStep < TOUR_SLIDES.length - 1) {
+      tourCurrentStep += 1;
+      renderTourModal();
+    }
+  } else if (e.key === 'ArrowLeft') {
+    if (tourCurrentStep > 0) {
+      tourCurrentStep -= 1;
+      renderTourModal();
+    }
+  }
+});
+
 // ============================================================================
 // 13. ضبط أبعاد الشاشة وحلقة الرسوميات الرئيسية (Animation Loop)
 // ============================================================================
@@ -2712,6 +3664,9 @@ function tick(now = performance.now()) {
       uiSyncTimer = 0;
       refreshDashboardUI();
     }
+  } else if (simTime === 0) {
+    // تحريك حركة المرور بهدوء على الخريطة قبل بدء المحاكاة (وتتوقف عند الضغط على Pause)
+    updateTraffic(realDt * 0.65);
   }
 
   updateCameraTracking(realDt);
