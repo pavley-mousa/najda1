@@ -3,9 +3,10 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 // ============================================================================
-// 1. CLASSIFICATION COLORS, INJURY PRESETS & CONSTANTS
+// 1. ألوان التصنيفات، أنواع الإصابات، وإعدادات الكاميرا الأساسية
 // ============================================================================
 
+// تعريف تصنيفات الطوارئ (حرج، عاجل، عادي، متاح) مع اللون والوزن والرتبة في الأولوية
 const CLASSIFICATIONS = {
   CRITICAL: { label: 'CRITICAL', colorHex: 0xef4444, css: '#ef4444', weight: 0.28, rank: 3 },
   URGENT: { label: 'URGENT', colorHex: 0xf97316, css: '#f97316', weight: 0.42, rank: 2 },
@@ -13,6 +14,7 @@ const CLASSIFICATIONS = {
   AVAILABLE: { label: 'AVAILABLE', colorHex: 0x94a3b8, css: '#94a3b8', weight: 0, rank: 0 }
 };
 
+// قائمة أنواع الإصابات المتاحة للاختيار العشوائي عند توليد الحوادث
 const RANDOM_INJURY_TYPES = [
   'Road Collision',
   'Multi-Vehicle Pileup',
@@ -22,10 +24,11 @@ const RANDOM_INJURY_TYPES = [
   'Cardiac Emergency'
 ];
 
+// الموضع الافتراضي للكاميرا الأيزومترية العلوية بحيث يظهر الطريق الدائري بالكامل
 const DEFAULT_CAM_POS = new THREE.Vector3(0, 148, 138);
 const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0, 0);
 
-// Pre-allocated vectors to avoid allocations inside the animation loop
+// متجهات مؤقتة لإعادة استخدامها داخل حلقة الرسم (Animation Loop) لتقليل استهلاك الذاكرة
 const _projVec = new THREE.Vector3();
 const _tmpPos = new THREE.Vector3();
 const _tmpDir = new THREE.Vector3();
@@ -35,9 +38,10 @@ const _camDesiredTarget = new THREE.Vector3();
 const _followDelta = new THREE.Vector3();
 
 // ============================================================================
-// 2. GREATER CAIRO RING ROAD DATA & GRAPH
+// 2. بيانات جغرافية للطريق الدائري بالقاهرة الكبرى وشبكة الطرق (Graph)
 // ============================================================================
 
+// الـ 12 منطقة وتقاطعاً على الطريق الدائري مرتبة جغرافياً (عكس عقارب الساعة) + 3 مستشفيات مرتبطة بمحاور رئيسية
 const roadLocations = [
   { id: 'el_moneeb', nameEn: 'El Moneeb', nameAr: 'المنيب', x: -24, y: 2.8, z: 56, isRing: true },
   { id: 'mariouteya', nameEn: 'Mariouteya', nameAr: 'المريوطية', x: -58, y: 0.3, z: 42, isRing: true },
@@ -58,13 +62,16 @@ const roadLocations = [
   { id: 'hosp_nasr', nameEn: 'Dar Al-Fouad Nasr City', nameAr: 'مستشفى دار الفؤاد مدينة نصر', x: 42, y: 0.3, z: 4, isRing: false }
 ];
 
+// فهرس سريع للوصول لبيانات أي موقع عبر الـ id الخاص به
 const locationById = {};
 roadLocations.forEach((loc) => {
   locationById[loc.id] = loc;
 });
 
+// استخراج عقد الطريق الدائري فقط (12 عقدة)
 const ringNodes = roadLocations.filter((loc) => loc.isRing);
 
+// بيانات المستشفيات الثلاثة في القاهرة الكبرى (السعة، الحالات المستلمة، ومؤقتات التعافي)
 const hospitals = [
   {
     id: 'HOSP-01',
@@ -104,16 +111,20 @@ const hospitals = [
   }
 ];
 
+// إنشاء منحنى دائري مغلق (Catmull-Rom) يمر بنقاط الدائري الـ 12 لتنعيم الحواف والكباري
 const ringSplinePoints = ringNodes.map((n) => new THREE.Vector3(n.x, n.y, n.z));
 const ringCurve = new THREE.CatmullRomCurve3(ringSplinePoints, true, 'catmullrom', 0.45);
 
+// شبكة الطرق (Adjacency List) لتخزين الوصلات بين كل عقدة وما يجاورها
 const roadGraph = {};
 roadLocations.forEach((n) => {
   roadGraph[n.id] = [];
 });
 
+// مصفوفة لتخزين مقاطع الطرق لغرض رسمها ثلاثياً لاحقاً
 const allRoadSegmentsForRendering = [];
 
+// تقسيم الدائري إلى 12 قوساً متصلاً في الاتجاهين (ذهاب وعودة)
 const SAMPLES_PER_RING_EDGE = 16;
 for (let i = 0; i < ringNodes.length; i++) {
   const fromNode = ringNodes[i];
@@ -145,6 +156,7 @@ for (let i = 0; i < ringNodes.length; i++) {
   });
 }
 
+// دالة لربط عقدتين بمحور فرعي أو منزل/مطلع كوبري وإضافته لشبكة الطرق في الاتجاهين
 function addArterialConnector(idA, idB, midControlPoints = []) {
   const nodeA = locationById[idA];
   const nodeB = locationById[idB];
@@ -184,6 +196,7 @@ addArterialConnector('mostorod', 'hosp_nasr', [new THREE.Vector3(34, 0.3, -28)])
 addArterialConnector('adly_mansour', 'hosp_nasr', [new THREE.Vector3(60, 0.3, 10)]);
 addArterialConnector('suez_road', 'hosp_nasr', [new THREE.Vector3(48, 1.3, 24)]);
 
+// حساب الطول الإجمالي لمسار مكون من مجموعة نقاط متتالية
 function computePolylineLength(points) {
   let len = 0;
   for (let i = 1; i < points.length; i++) {
@@ -192,6 +205,7 @@ function computePolylineLength(points) {
   return len;
 }
 
+// إزاحة نقاط المسار جانبياً للسير في الحارة الصحيحة دون الاصطدام بالجزيرة الوسطى
 function applyLaneOffset(rawPoints, laneOffset = 1.65) {
   const result = [];
   for (let i = 0; i < rawPoints.length; i++) {
@@ -210,6 +224,7 @@ function applyLaneOffset(rawPoints, laneOffset = 1.65) {
   return result;
 }
 
+// خوارزمية Dijkstra لإيجاد أقصر مسار على شبكة الطرق بين عقدتين
 function findShortestRoadPath(startId, goalId) {
   if (startId === goalId) {
     const n = locationById[startId];
@@ -283,6 +298,7 @@ function findShortestRoadPath(startId, goalId) {
   };
 }
 
+// أخذ عينات لقوس على منحنى الدائري بين نقطتين t للحوادث الموضوعة بالنقر بالماوس
 function sampleRingArc(fromT, toT, steps = 10) {
   let diff = toT - fromT;
   if (diff > 0.5) diff -= 1;
@@ -295,6 +311,7 @@ function sampleRingArc(fromT, toT, steps = 10) {
   return raw;
 }
 
+// حساب أقصر طريق من عقدة بداية إلى أي نقطة دقيقة على منحنى الدائري
 function findPathToRingPoint(startNodeId, targetRingT) {
   const n = ringNodes.length;
   const segIdx = Math.floor(((targetRingT % 1 + 1) % 1) * n) % n;
@@ -323,6 +340,7 @@ function findPathToRingPoint(startNodeId, targetRingT) {
   };
 }
 
+// حساب أقصر طريق من نقطة حادث مخصصة على الدائري إلى المستشفى المستهدف
 function findPathFromRingPoint(startRingT, goalNodeId) {
   const n = ringNodes.length;
   const segIdx = Math.floor(((startRingT % 1 + 1) % 1) * n) % n;
@@ -351,6 +369,7 @@ function findPathFromRingPoint(startRingT, goalNodeId) {
   };
 }
 
+// إيجاد أقرب معامل t على منحنى الدائري لنقطة ضغط المستخدم بالماوس في الفضاء ثلاثي الأبعاد
 function findClosestRingCurveT(worldPoint) {
   const coarseSteps = 180;
   let bestT = 0;
@@ -384,13 +403,14 @@ function findClosestRingCurveT(worldPoint) {
 }
 
 // ============================================================================
-// 3. THREE.JS SCENE SETUP
+// 3. تهيئة مشهد Three.js (المصيّر، الكاميرا، أدوات التحكم، والإضاءة)
 // ============================================================================
 
 const canvas = document.getElementById('three-canvas');
 const viewportEl = document.getElementById('map-viewport');
 const labelsLayer = document.getElementById('labels-layer');
 
+// اكتشاف ما إذا كان المتصفح يعمل بمعالج رسوميات برمجي (مثل SwiftShader) لتخفيف الظلال وضمان سلاسة الإطارات
 const isSoftwareGl = (() => {
   const probeCanvas = document.createElement('canvas');
   const gl = probeCanvas.getContext('webgl2');
@@ -402,6 +422,7 @@ const isSoftwareGl = (() => {
   return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
 })();
 
+// إعداد مُصيّر WebGL مع معايرة الألوان والإضاءة السينمائية
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: !isSoftwareGl,
@@ -414,15 +435,18 @@ renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = !isSoftwareGl;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
+// إنشاء المشهد مع سماء ليلية كحلية وضباب خفيف لإبراز العمق
 const scene = new THREE.Scene();
 const SKY_COLOR = 0x0b1526;
 scene.background = new THREE.Color(SKY_COLOR);
 scene.fog = new THREE.FogExp2(SKY_COLOR, 0.0022);
 
+// بيئة إضاءة محيطية لتحسين انعكاس المعادن والزجاج في سيارات الإسعاف والمستشفيات
 const pmremGenerator = new THREE.PMREMGenerator(renderer);
 scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
 pmremGenerator.dispose();
 
+// كاميرا منظور علوي مائل (إيزومتري تقريبي) مع تحكم OrbitControls (تدوير، تقريب، وتحريك)
 const camera = new THREE.PerspectiveCamera(36, 1, 1, 700);
 camera.position.copy(DEFAULT_CAM_POS);
 camera.lookAt(DEFAULT_CAM_TARGET);
@@ -476,11 +500,12 @@ rimLight.position.set(-90, 60, -80);
 scene.add(rimLight);
 
 // ============================================================================
-// 4. BUILD 3D GREATER CAIRO ENVIRONMENT & RING ROAD
+// 4. بناء البيئة ثلاثية الأبعاد للقاهرة الكبرى والطريق الدائري والمباني
 // ============================================================================
 
 const ringRoadMeshes = [];
 
+// بناء الأرضية الصحراوية، الكتلة العمرانية، مجرى نهر النيل، وأهرامات الجيزة كمعالم جغرافية
 function buildGroundAndNile() {
   const groundGeo = new THREE.PlaneGeometry(520, 520);
   const groundMat = new THREE.MeshStandardMaterial({
@@ -569,6 +594,7 @@ function buildGroundAndNile() {
   });
 }
 
+// دالة هندسية لبناء شريط ثلاثي الأبعاد (طريق أو نهر) بسُمك وحواف من سلسلة نقاط
 function createRibbonGeometry(points, width, thickness = 0.28) {
   const halfW = width * 0.5;
   const positions = [];
@@ -620,6 +646,7 @@ function createRibbonGeometry(points, width, thickness = 0.28) {
   return geo;
 }
 
+// بناء جسم الطريق الدائري، الجزيرة الوسطى، الأعمدة الخرسانية للكباري، التخطيط الأبيض، وأعمدة الإنارة واللافتات
 function buildRoadNetwork() {
   const roadMat = new THREE.MeshStandardMaterial({
     color: 0x263144,
@@ -774,6 +801,7 @@ function buildRoadNetwork() {
   });
 }
 
+// التأكد من عدم وضع أي مبنى فوق الطريق الدائري أو المحاور أو مجرى النيل
 function isClearOfRoads(x, z, minClearance = 8.5) {
   if (x > -34 && x < -4 && Math.abs(z) < 120) {
     const nileX = -15 - (z < 0 ? Math.abs(z) * 0.14 : 0);
@@ -793,6 +821,7 @@ function isClearOfRoads(x, z, minClearance = 8.5) {
   return true;
 }
 
+// توليد مباني وأحياء القاهرة المحيطة باستخدام InstancedMesh لأعلى أداء رسم ممكن
 function buildCairoBuildings() {
   let seed = 4219;
   function rand() {
@@ -867,9 +896,10 @@ function buildCairoBuildings() {
 }
 
 // ============================================================================
-// 5. COMPOSITE 3D HOSPITALS, AMBULANCES, TRAFFIC & PLACEMENT RETICLE
+// 5. بناء النماذج ثلاثية الأبعاد للمستشفيات، سيارات الإسعاف، العلامات، والمرور
 // ============================================================================
 
+// بناء مجسم مستشفى متعدد الأجزاء (مبنى رئيسي، جناح جانبي، واجهة زجاجية، وعلامة + حمراء)
 function createHospitalModel(hosp) {
   const group = new THREE.Group();
   group.position.copy(hosp.position);
@@ -918,8 +948,10 @@ function createHospitalModel(hosp) {
   return group;
 }
 
+// مصفوفة مجسمات غير مرئية حول سيارات الإسعاف لتسهيل النقر عليها بالماوس لتتبعها بالكاميرا
 const ambulanceHitProxies = [];
 
+// بناء مجسم سيارة إسعاف متكامل (هيكل، كابينة، شريط تصنيف لوني، سارينة مضيئة، وعجلات)
 function createAmbulanceModel(ambNumber, ambId) {
   const group = new THREE.Group();
 
@@ -1034,6 +1066,7 @@ function createAmbulanceModel(ambNumber, ambId) {
   };
 }
 
+// إنشاء علامة حادث مضيئة على الخريطة (حلقة أرضية + عمود ضوئي + ماسة دوارة بلون التصنيف)
 function createIncidentMarkerMesh(classification) {
   const info = CLASSIFICATIONS[classification];
   const group = new THREE.Group();
@@ -1076,6 +1109,7 @@ function createIncidentMarkerMesh(classification) {
   return { group, diamond, ring };
 }
 
+// مؤشر التصويب ثلاثي الأبعاد الذي يتبع الماوس عند تفعيل وضع "إضافة حادث بالنقر على الدائري"
 const placementReticle = new THREE.Group();
 const reticleOuter = new THREE.Mesh(
   new THREE.RingGeometry(2.1, 2.8, 28),
@@ -1093,6 +1127,7 @@ placementReticle.add(reticleOuter, reticlePin);
 placementReticle.visible = false;
 scene.add(placementReticle);
 
+// إنشاء 24 سيارة مدنية بسيطة تسير في الاتجاهين على الطريق الدائري لإضفاء واقعية
 const trafficCars = [];
 function buildRingTraffic() {
   const carColors = [0x94a3b8, 0x38bdf8, 0xfbbf24, 0x64748b, 0xe2e8f0, 0x475569];
@@ -1126,6 +1161,7 @@ function buildRingTraffic() {
   }
 }
 
+// تحريك سيارات المرور في كل إطار على امتداد منحنى الدائري
 function updateTraffic(dt) {
   for (let i = 0; i < trafficCars.length; i++) {
     const car = trafficCars[i];
@@ -1148,6 +1184,7 @@ function updateTraffic(dt) {
   }
 }
 
+// استدعاء دوال بناء المشهد عند بدء التشغيل
 buildGroundAndNile();
 buildRoadNetwork();
 buildCairoBuildings();
@@ -1155,12 +1192,14 @@ hospitals.forEach((h) => createHospitalModel(h));
 buildRingTraffic();
 
 // ============================================================================
-// 6. SIMULATION STATE: AMBULANCES, INCIDENTS, PATIENT SLOTS & ANALYTICS
+// 6. حالة المحاكاة: سيارات الإسعاف الـ 4، الحوادث، طابور الانتظار، والإحصائيات
 // ============================================================================
 
+// نقاط التمركز المبدئية لسيارات الإسعاف الأربع حول الدائري
 const AMBULANCE_STARTS = ['el_haram', 'shubra', 'adly_mansour', 'autostrad'];
 const ambulances = [];
 
+// حساب موضع واتجاه سيارة الإسعاف داخل حارة الطريق عند عقدة معينة
 function getRingNodeLanePose(nodeId, lateralOffset = 1.65) {
   const idx = ringNodes.findIndex((n) => n.id === nodeId);
   const loc = locationById[nodeId];
@@ -1182,6 +1221,7 @@ function getRingNodeLanePose(nodeId, lateralOffset = 1.65) {
   };
 }
 
+// حساب موضع واتجاه نقطة مخصصة على منحنى الدائري باستخدام المعامل t
 function getRingPoseAtT(t, lateralOffset = 1.65) {
   const pt = ringCurve.getPointAt(t);
   const tangent = ringCurve.getTangentAt(t);
@@ -1198,6 +1238,7 @@ function getRingPoseAtT(t, lateralOffset = 1.65) {
   };
 }
 
+// تهيئة سيارات الإسعاف الأربع وربط كل سيارة بمجسمها ثلاثي الأبعاد والملصق الطافي الخاص بها
 function createAmbulances() {
   for (let i = 0; i < 4; i++) {
     const numStr = `0${i + 1}`;
@@ -1242,6 +1283,7 @@ function createAmbulances() {
 const staticMapLabels = [];
 let showRoadLabels = true;
 
+// إنشاء الملصقات النصية الثابتة فوق أسماء مناطق الدائري والمستشفيات الثلاثة
 function createStaticLabels() {
   ringNodes.forEach((loc) => {
     const el = document.createElement('div');
@@ -1271,6 +1313,7 @@ function createStaticLabels() {
 createAmbulances();
 createStaticLabels();
 
+// متغيرات التحكم في حالة المحاكاة وسرعتها وخوارزمية التوجيه
 let isRunning = false;
 let simSpeed = 1;
 let simTime = 0;
@@ -1284,9 +1327,10 @@ const placementMode = {
   severity: 'RANDOM'
 };
 
-const incidents = []; // Active multi-patient parent incidents
-const waitingQueue = []; // Waiting per-patient dispatch slots
+const incidents = []; // مصفوفة الحوادث النشطة (قد يحتوي الحادث الواحد على أكثر من مصاب)
+const waitingQueue = []; // طابور انتظار المصابين عند انشغال جميع سيارات الإسعاف
 
+// إحصائيات المحاكاة الحية المحسوبة من الأحداث الفعلية
 const simStats = {
   totalIncidents: 0,
   totalPatients: 0,
@@ -1299,13 +1343,14 @@ const simStats = {
   missionLog: []
 };
 
+// إحصائيات مقارنة زمن الاستجابة بين التوجيه التقليدي (FIFO) والتوجيه الذكي (Smart Priority)
 const comparisonStats = {
   fifo: { count: 0, totalTime: 0, criticalCount: 0, criticalTime: 0 },
   smart: { count: 0, totalTime: 0, criticalCount: 0, criticalTime: 0 }
 };
 
 // ============================================================================
-// 7. MULTI-PATIENT INCIDENT CREATION, PRIORITY QUEUE & PREEMPTION ENGINE
+// 7. محرك إنشاء الحوادث متعددة المصابين، طابور الأولوية، والاستحواذ الذكي
 // ============================================================================
 
 function pickRandomClassification() {
@@ -1326,6 +1371,7 @@ function pickRandomRingLocation() {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+// إضافة مصاب إلى طابور الانتظار مع ترتيبه حسب الأولوية إذا كان الوضع الذكي مفعلاً
 function enqueueSlot(slot) {
   waitingQueue.push(slot);
   if (dispatchMode === 'smart') {
@@ -1333,6 +1379,7 @@ function enqueueSlot(slot) {
   }
 }
 
+// ترتيب طابور الانتظار بحيث تتقدم الحالات الحرجة (CRITICAL) ثم العاجلة (URGENT) ثم العادية (NORMAL)
 function sortWaitingQueueByPriority() {
   waitingQueue.sort((a, b) => {
     const rankDiff = CLASSIFICATIONS[b.classification].rank - CLASSIFICATIONS[a.classification].rank;
@@ -1341,6 +1388,7 @@ function sortWaitingQueueByPriority() {
   });
 }
 
+// تحديث نص علامة الحادث على الخريطة لإظهار عدد المصابين المتبقيين ونوع الإصابة
 function updateIncidentLabel(incident) {
   if (!incident.labelEl) return;
   const countBadge =
@@ -1353,12 +1401,14 @@ function updateIncidentLabel(incident) {
   `;
 }
 
+// حماية النصوص المدخلة من المستخدم عند عرضها داخل HTML
 function escapeHtml(text) {
   const div = document.createElement('div');
   div.textContent = text;
   return div.innerHTML;
 }
 
+// إنشاء حادث جديد (بمصاب واحد أو عدة مصابين) وتوجيه سيارة إسعاف لكل مصاب أو وضعه في الطابور
 function createEmergencyIncident(options = {}) {
   incidentCounter += 1;
   const classification = options.classification || pickRandomClassification();
@@ -1463,6 +1513,7 @@ function getRouteToIncident(fromNodeId, incident) {
   return findShortestRoadPath(fromNodeId, incident.nodeId);
 }
 
+// اختيار أقرب سيارة إسعاف متاحة أو في طريق العودة بناءً على مسافة شبكة الطرق الحقيقية
 function findNearestAvailableAmbulance(incident) {
   let bestAmb = null;
   let bestPath = null;
@@ -1481,6 +1532,7 @@ function findNearestAvailableAmbulance(incident) {
   return bestAmb ? { ambulance: bestAmb, path: bestPath } : null;
 }
 
+// اختيار أنسب مستشفى لنقل المصاب (يوازن بين أقرب مسافة على الطريق وتوفر الأسرة)
 function assignBestHospital(incident) {
   let bestHosp = null;
   let bestPath = null;
@@ -1504,6 +1556,7 @@ function assignBestHospital(incident) {
   return bestHosp ? { hospital: bestHosp, path: bestPath } : null;
 }
 
+// إسناد سيارة إسعاف محددة لمهمة نقل أحد المصابين وتحديث مسارها ومظهرها
 function assignAmbulanceToSlot(ambulance, slot, path) {
   const inc = slot.incident;
   ambulance.state = 'en_route_incident';
@@ -1522,6 +1575,7 @@ function assignAmbulanceToSlot(ambulance, slot, path) {
   updateAmbulanceAppearance(ambulance);
 }
 
+// محاولة إرسال أقرب سيارة إسعاف متاحة لمصاب واحد
 function tryDispatchSlot(slot) {
   const match = findNearestAvailableAmbulance(slot.incident);
   if (!match) return false;
@@ -1529,6 +1583,7 @@ function tryDispatchSlot(slot) {
   return true;
 }
 
+// ميزة التوجيه الذكي: تحويل سيارة متجهة لحالة عادية (NORMAL) لتنقذ حالة حرجة (CRITICAL) فوراً
 function tryPreemptNormalForCritical(criticalSlot) {
   let bestAmb = null;
   let bestPath = null;
@@ -1608,6 +1663,7 @@ function getNearestNodeId(pos, ringOnly = false) {
   return nearestId;
 }
 
+// تحريك سيارات الإسعاف على مسارات الطرق في كل خطوة زمنية ومعالجة سارينة الطوارئ والتقاط المصاب
 function advanceAmbulances(dt) {
   for (const amb of ambulances) {
     if (amb.state !== 'available' && amb.state !== 'returning') {
@@ -1702,6 +1758,7 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
+// معالجة وصول سيارة الإسعاف إلى موقع الحادث أو إلى المستشفى أو إلى نقطة التمركز
 function onAmbulanceArrived(amb) {
   if (amb.state === 'en_route_incident') {
     const slot = amb.assignedSlot;
@@ -1780,6 +1837,7 @@ function onAmbulanceArrived(amb) {
   }
 }
 
+// محاكاة تعافي المرضى داخل المستشفيات وإعادة تحرير الأسرة المشغولة بمرور الوقت
 function updateHospitalDischarges(dt) {
   for (const hosp of hospitals) {
     for (let i = hosp.dischargeTimers.length - 1; i >= 0; i--) {
@@ -1805,7 +1863,7 @@ function animateIncidentMarkers(elapsed) {
 }
 
 // ============================================================================
-// 8. 3D RAYCASTING: CLICK-TO-SPAWN ON RING ROAD & CLICK AMBULANCE TO FOLLOW
+// 8. التفاعل ثلاثي الأبعاد بالماوس (Raycasting): إضافة حادث أو تتبع سيارة إسعاف
 // ============================================================================
 
 const raycaster = new THREE.Raycaster();
@@ -1891,9 +1949,10 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ============================================================================
-// 9. FOLLOW CAMERA CONTROLLER
+// 9. نظام كاميرا التتبع اللحظي لسيارات الإسعاف (Follow Camera)
 // ============================================================================
 
+// تفعيل تتبع الكاميرا لسيارة إسعاف محددة مع انتقال سلس نحوها
 function startFollowingAmbulance(ambId) {
   const amb = ambulances.find((a) => a.id === ambId);
   if (!amb) return;
@@ -1974,9 +2033,10 @@ function updateCameraTracking(realDt) {
 }
 
 // ============================================================================
-// 10. PROJECT 3D LABELS TO SCREEN COORDINATES
+// 10. إسقاط الإحداثيات ثلاثية الأبعاد على الشاشة لتحريك الملصقات فوق المركبات
 // ============================================================================
 
+// تحويل إحداثيات نقطة 3D في المشهد إلى إحداثيات شاشة 2D (بكسل)
 function projectToScreen(worldPos, width, height) {
   _projVec.copy(worldPos).project(camera);
   if (_projVec.z > 1) return null;
@@ -2031,9 +2091,10 @@ function updateProjectedLabels() {
 }
 
 // ============================================================================
-// 11. DASHBOARD UI RENDERING & CONTROLS
+// 11. ربط عناصر لوحة التحكم وتحديث الجداول والإحصائيات الحية
 // ============================================================================
 
+// تخزين مراجع عناصر واجهة المستخدم لتجنب البحث المتكرر في الـ DOM
 const ui = {
   viewTitle: document.getElementById('view-title'),
   simStateText: document.getElementById('sim-state-text'),
@@ -2155,6 +2216,7 @@ function getHospitalStatus(hosp) {
   return { label: 'Operational', cls: 'hosp-status-ok' };
 }
 
+// تحديث لوحة مقارنة زمن الاستجابة بين التوجيه التقليدي والتوجيه الذكي
 function refreshComparisonUI() {
   const f = comparisonStats.fifo;
   const s = comparisonStats.smart;
@@ -2187,6 +2249,7 @@ function refreshComparisonUI() {
   }
 }
 
+// تحديث جميع أرقام وبطاقات لوحة القيادة (الإحصائيات، السيارات، الحوادث، المستشفيات، والنتائج)
 function refreshDashboardUI() {
   const activeAmbs = ambulances.filter((a) => a.state !== 'available' && a.state !== 'returning').length;
   const availAmbs = ambulances.length - activeAmbs;
@@ -2327,7 +2390,7 @@ function refreshDashboardUI() {
 }
 
 // ============================================================================
-// 12. BUTTONS, INCIDENT COMPOSER & NAVIGATION HANDLERS
+// 12. معالجة أحداث الأزرار، نافذة إنشاء الحوادث، والتنقل بين الأقسام
 // ============================================================================
 
 const SECTION_TITLES = {
@@ -2580,7 +2643,7 @@ ui.btnClearCompare.addEventListener('click', () => {
 });
 
 // ============================================================================
-// 13. RESPONSIVE RESIZE & ANIMATION LOOP (WITH SOFTWARE WEBGL PACING)
+// 13. ضبط أبعاد الشاشة وحلقة الرسوميات الرئيسية (Animation Loop)
 // ============================================================================
 
 function handleResize() {
@@ -2606,6 +2669,7 @@ let frameId = 0;
 let lastFrameTime = performance.now();
 let uiSyncTimer = 0;
 
+// دالة مزامنة في حالة المعالجة البرمجية (Software WebGL) لتفادي تجميد المتصفح
 function afterDraw(cb) {
   const gl = renderer.getContext();
   const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -2622,6 +2686,7 @@ function afterDraw(cb) {
   frameId = window.setTimeout(poll, 5);
 }
 
+// حلقة المحاكاة الرئيسية: تحسب الفارق الزمني، تحرك السيارات والمرور، وتُحدث المشهد 3D والملصقات
 function tick(now = performance.now()) {
   const realDt = Math.min((now - lastFrameTime) / 1000, 0.1);
   lastFrameTime = now;

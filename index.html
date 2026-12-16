@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+  <!-- رأس الصفحة: إعدادات الترميز، التجاوب مع الشاشات، العنوان، والخطوط وملف التنسيق -->
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,8 +24,9 @@
     <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
+    <!-- الهيكل الرئيسي للتطبيق: يقسم الشاشة إلى قائمة جانبية يسارية + مساحة عمل رئيسية -->
     <div class="app-shell">
-      <!-- Sidebar Navigation -->
+      <!-- القائمة الجانبية (Sidebar): شعار نجدة، أزرار التنقل بين الأقسام، ودليل ألوان الطوارئ -->
       <aside class="sidebar" aria-label="Primary Navigation">
         <div class="brand-block">
           <div class="brand-mark" aria-hidden="true">
@@ -40,6 +42,7 @@
           </div>
         </div>
 
+        <!-- أزرار التنقل الرئيسية بين شاشات النظام -->
         <nav class="sidebar-nav">
           <button type="button" class="nav-btn active" data-section="command">
             <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
@@ -85,6 +88,7 @@
           </button>
         </nav>
 
+        <!-- تذييل القائمة الجانبية: دليل ألوان وتصنيفات الحالات (حرج / عاجل / عادي / متاح) -->
         <div class="sidebar-footer">
           <div class="legend-title">Emergency Classification</div>
           <ul class="legend-list">
@@ -113,9 +117,9 @@
         </div>
       </aside>
 
-      <!-- Main Content Workspace -->
+      <!-- مساحة العمل الرئيسية: تضم شريط التحكم العلوي، شريط الإحصائيات، والخريطة مع لوحة التفاصيل -->
       <div class="main-workspace">
-        <!-- Top Simulation Controls Bar -->
+        <!-- الشريط العلوي (Topbar): عنوان القسم، ساعة المحاكاة، وأزرار التشغيل والسرعة والتوجيه -->
         <header class="topbar">
           <div class="topbar-title-group">
             <h1 id="view-title" class="view-title">Command Center</h1>
@@ -143,7 +147,7 @@
                 Generate Emergency
               </button>
 
-              <!-- Incident Composer Popover (Count + Injury Type + Classification) -->
+              <!-- نافذة إنشاء حادث مخصص: تحديد عدد المصابين، نوع الإصابة، التصنيف، والموقع على الدائري -->
               <div id="incident-composer" class="incident-composer hidden" role="dialog" aria-label="Create Emergency Incident">
                 <div class="composer-header">
                   <span>New Emergency Incident</span>
@@ -201,6 +205,7 @@
               </div>
             </div>
 
+            <!-- زر موجة الازدحام لاختبار الطابور والأولوية، وأزرار تبديل خوارزمية التوجيه (ذكي مقابل تقليدي) -->
             <button type="button" id="btn-busy-wave" class="ctrl-btn" title="Spawn 6 mixed incidents to test queue priority and preemption">
               Busy Wave (6)
             </button>
@@ -209,6 +214,8 @@
               <button type="button" class="strategy-btn active" data-mode="smart">Smart Priority</button>
               <button type="button" class="strategy-btn" data-mode="fifo">Standard FIFO</button>
             </div>
+
+            <!-- أزرار سرعة المحاكاة (1x / 2x / 3x) وزر إعادة ضبط الكاميرا -->
 
             <div class="speed-group" role="group" aria-label="Simulation Speed">
               <button type="button" class="speed-btn active" data-speed="1">1x</button>
@@ -222,7 +229,7 @@
           </div>
         </header>
 
-        <!-- Live Statistics Strip -->
+        <!-- شريط المؤشرات والإحصائيات الحية (KPIs): إجمالي الحوادث، المصابون، السيارات، الحالات الحرجة، المكتملة، والانتظار -->
         <section class="stats-strip" aria-label="Live Dispatch Statistics">
           <div class="stat-cell">
             <span class="stat-label">Total Incidents</span>
@@ -250,15 +257,15 @@
           </div>
         </section>
 
-        <!-- Primary Map + Side Inspector Split -->
+        <!-- تقسيم الشاشة الأساسي: الخريطة ثلاثية الأبعاد (الجزء الأكبر) + لوحة التفاصيل الجانبية -->
         <div class="content-split">
-          <!-- 3D Ring Road Map Container (Largest Interface Area) -->
+          <!-- حاوية خريطة الطريق الدائري ثلاثية الأبعاد (Three.js Canvas + طبقة الملصقات الطافية) -->
           <main class="map-stage" aria-label="3D Cairo Ring Road Map">
             <div id="map-viewport" class="map-viewport">
               <canvas id="three-canvas"></canvas>
               <div id="labels-layer" class="labels-layer"></div>
 
-              <!-- Live Follow Camera Banner -->
+              <!-- شريط تتبع سيارة الإسعاف: يظهر عند الضغط على سيارة لمتابعتها بالكاميرا لحظياً -->
               <div id="follow-banner" class="follow-banner hidden">
                 <span id="follow-banner-text">Tracking AMBULANCE 01</span>
                 <button type="button" id="btn-exit-follow" class="map-mini-btn">
@@ -266,7 +273,7 @@
                 </button>
               </div>
 
-              <!-- Interactive Map Placement & Camera Toolbar -->
+              <!-- شريط أدوات التفاعل المباشر مع الخريطة: تفعيل النقر على الدائري لإنشاء حادث وإخفاء/إظهار أسماء المناطق -->
               <div class="map-overlay-bottom-left">
                 <button type="button" id="btn-place-mode" class="map-mini-btn map-place-btn">
                   Click Road to Spawn: Off
@@ -299,6 +306,7 @@
                 <span class="camera-hint">Drag: Rotate · Click Ambulance: Follow</span>
               </div>
 
+              <!-- شريط تنبيه يظهر فقط عند وجود مصابين في طابور الانتظار -->
               <div id="queue-banner" class="queue-banner hidden">
                 <span class="queue-banner-label">Patients in Queue:</span>
                 <span id="queue-banner-count" class="mono-num">0</span>
@@ -306,9 +314,9 @@
             </div>
           </main>
 
-          <!-- Context Inspector Drawer (Command / Ambulances / Hospitals / Results) -->
+          <!-- لوحة التفاصيل الجانبية (Inspector): تتغير محتوياتها حسب القسم المختار من القائمة الجانبية -->
           <aside id="inspector-panel" class="inspector-panel" aria-label="Dispatch Details">
-            <!-- Panel 1: Command Center / Ambulances -->
+            <!-- اللوحة 1: مركز القيادة (عرض سيارات الإسعاف الـ 4 + قائمة الحوادث النشطة والمنتظرة) -->
             <div id="panel-command" class="inspector-view active">
               <div class="panel-section">
                 <div class="section-head">
@@ -327,7 +335,7 @@
               </div>
             </div>
 
-            <!-- Panel 2: Ambulances Dedicated View -->
+            <!-- اللوحة 2: عرض تفاصيل أسطول سيارات الإسعاف بالكامل -->
             <div id="panel-ambulances" class="inspector-view">
               <div class="panel-section">
                 <div class="section-head">
@@ -338,7 +346,7 @@
               </div>
             </div>
 
-            <!-- Panel 3: Hospitals View -->
+            <!-- اللوحة 3: عرض المستشفيات الثلاثة وسعتها الاستيعابية والحالات المستقبلة -->
             <div id="panel-hospitals" class="inspector-view">
               <div class="panel-section">
                 <div class="section-head">
@@ -349,7 +357,7 @@
               </div>
             </div>
 
-            <!-- Panel 4: Simulation Results View -->
+            <!-- اللوحة 4: نتائج المحاكاة الحية، مقارنة الأداء قبل/بعد التوجيه الذكي، وسجل المهام -->
             <div id="panel-results" class="inspector-view">
               <div class="panel-section">
                 <div class="section-head">
@@ -376,7 +384,7 @@
                   </div>
                 </div>
 
-                <!-- Before vs After Dispatch Comparison -->
+                <!-- قسم مقارنة سرعة الاستجابة بين التوجيه التقليدي (FIFO) والتوجيه الذكي (Smart Priority) -->
                 <div class="breakdown-block">
                   <div class="comparison-head">
                     <span class="breakdown-header">Before vs. After Response Comparison</span>
@@ -467,6 +475,7 @@
       </div>
     </div>
 
+    <!-- ربط ملف الجافاسكريبت الرئيسي للمحاكاة كـ ES Module -->
     <script type="module" src="/script.js"></script>
   </body>
 </html>

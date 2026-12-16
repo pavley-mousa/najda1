@@ -1,3 +1,7 @@
+/* ============================================================================
+   1. متغيرات الألوان والخطوط العامة (Design Tokens & Palette)
+   ألوان نظام الطوارئ: كحلي غامق، أزرق، أبيض، مع الأحمر/البرتقالي/الأخضر للتصنيفات
+   ============================================================================ */
 :root {
   --bg-navy-deep: #08101e;
   --bg-navy: #0d182d;
@@ -25,6 +29,8 @@
   --font-sans: 'Plus Jakarta Sans', 'Cairo', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
+
+/* إعدادات التصفير الأساسية للـ CSS وضبط الخطوط والأرقام الثابتة العرض */
 
 *,
 *::before,
@@ -56,7 +62,9 @@ body {
   display: none !important;
 }
 
-/* App Shell */
+/* ============================================================================
+   2. الهيكل العام والشريط الجانبي (App Shell & Sidebar)
+   ============================================================================ */
 .app-shell {
   display: flex;
   width: 100vw;
@@ -64,7 +72,7 @@ body {
   overflow: hidden;
 }
 
-/* Sidebar */
+/* الشريط الجانبي الثابت العرض على اليسار */
 .sidebar {
   width: 244px;
   flex-shrink: 0;
@@ -176,7 +184,7 @@ body {
   flex-shrink: 0;
 }
 
-/* Sidebar Legend Footer */
+/* تذييل القائمة الجانبية ودليل ألوان التصنيفات */
 .sidebar-footer {
   border-top: 1px solid var(--border-subtle);
   padding-top: 14px;
@@ -245,7 +253,9 @@ body {
   text-align: center;
 }
 
-/* Main Workspace */
+/* ============================================================================
+   3. مساحة العمل الرئيسية والشريط العلوي (Workspace & Topbar Controls)
+   ============================================================================ */
 .main-workspace {
   flex: 1;
   min-width: 0;
@@ -254,7 +264,7 @@ body {
   background-color: var(--bg-navy-deep);
 }
 
-/* Topbar */
+/* شريط التحكم العلوي في المحاكاة */
 .topbar {
   min-height: 60px;
   padding: 10px 18px;
@@ -422,7 +432,9 @@ body {
   color: #ffffff;
 }
 
-/* Incident Composer Popover */
+/* ============================================================================
+   4. نافذة إنشاء الحوادث المخصصة (Incident Composer Popover)
+   ============================================================================ */
 .composer-anchor {
   position: relative;
 }
@@ -501,7 +513,9 @@ body {
   flex: 1;
 }
 
-/* KPI Statistics Strip */
+/* ============================================================================
+   5. شريط الإحصائيات السريعة (KPI Statistics Strip)
+   ============================================================================ */
 .stats-strip {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -548,7 +562,9 @@ body {
   color: var(--color-normal);
 }
 
-/* Main Split: 3D Map + Side Inspector */
+/* ============================================================================
+   6. مساحة الخريطة ثلاثية الأبعاد والملصقات الطافية (3D Viewport & Projected Labels)
+   ============================================================================ */
 .content-split {
   flex: 1;
   min-height: 0;
@@ -585,7 +601,7 @@ body {
   cursor: crosshair;
 }
 
-/* 3D Projected Labels Layer */
+/* طبقة شفافة فوق الخريطة لعرض الملصقات المتتبعة للإسعاف والمعالم */
 .labels-layer {
   position: absolute;
   inset: 0;
@@ -594,7 +610,7 @@ body {
   z-index: 5;
 }
 
-/* Floating Ambulance Label */
+/* ملصق رقم وتصنيف سيارة الإسعاف الطافي فوقها لحظياً */
 .amb-label {
   position: absolute;
   top: 0;
@@ -727,7 +743,7 @@ body {
   margin-right: 4px;
 }
 
-/* Incident Map Labels (Multi-patient & Injury Type) */
+/* ملصق الحادث على الخريطة (يعرض رقم الحادث، التصنيف، عدد المصابين ونوع الإصابة) */
 .incident-map-label {
   position: absolute;
   top: 0;
@@ -767,7 +783,7 @@ body {
   color: #cbd5e1;
 }
 
-/* Follow Camera Banner */
+/* شريط تتبع سيارة الإسعاف في أعلى الخريطة */
 .follow-banner {
   position: absolute;
   top: 14px;
@@ -787,7 +803,7 @@ body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
 
-/* Map Bottom Overlay Controls */
+/* شريط الأدوات السفلي للتحكم في وضع النقر على الطريق وإخفاء التسميات */
 .map-overlay-bottom-left {
   position: absolute;
   left: 14px;
@@ -889,7 +905,9 @@ body {
   color: #ffedd5;
 }
 
-/* Right Inspector Panel */
+/* ============================================================================
+   7. لوحة التفاصيل الجانبية وبطاقات السيارات والمستشفيات والنتائج (Inspector)
+   ============================================================================ */
 .inspector-panel {
   width: 372px;
   flex-shrink: 0;
@@ -1172,7 +1190,7 @@ body {
   color: var(--color-critical);
 }
 
-/* Results View */
+/* شاشة النتائج ومقارنة الأداء قبل وبعد التوجيه الذكي */
 .results-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -1374,7 +1392,7 @@ body {
   flex-shrink: 0;
 }
 
-/* Responsive Adjustments */
+/* التجاوب مع الشاشات المتوسطة والصغيرة (Responsive Media Queries) */
 @media (max-width: 1180px) {
   .sidebar {
     width: 210px;
