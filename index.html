@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NAJDA — Cairo Ring Road 3D Emergency Simulation</title>
+    <meta
+      name="description"
+      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo's Ring Road using HTML, CSS, Vanilla JavaScript, and Three.js."
+    />
+    <meta property="og:title" content="NAJDA — Cairo Ring Road 3D Emergency Simulation" />
+    <meta
+      property="og:description"
+      content="Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo's Ring Road using HTML, CSS, Vanilla JavaScript, and Three.js."
+    />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar" aria-label="Primary Navigation">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="2" y="2" width="32" height="32" rx="8" fill="#16284C" stroke="#3B82F6" stroke-width="1.5" />
+              <circle cx="18" cy="18" r="10" stroke="#60A5FA" stroke-width="2" stroke-dasharray="4 2" />
+              <path d="M18 11V25M11 18H25" stroke="#EF4444" stroke-width="3" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">NAJDA</span>
+            <span class="brand-subtitle">Cairo Ring Road · الطريق الدائري</span>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <button type="button" class="nav-btn active" data-section="command">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+              <rect x="3" y="3" width="6" height="6" rx="1.5" />
+              <rect x="11" y="3" width="6" height="6" rx="1.5" />
+              <rect x="3" y="11" width="6" height="6" rx="1.5" />
+              <rect x="11" y="11" width="6" height="6" rx="1.5" />
+            </svg>
+            <span>Command Center</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-section="map">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+              <circle cx="10" cy="10" r="6.5" />
+              <path d="M10 3.5V16.5M3.5 10H16.5" stroke-opacity="0.45" />
+            </svg>
+            <span>3D Ring Road Map</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-section="ambulances">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+              <rect x="2.5" y="6" width="11" height="8" rx="1.5" />
+              <path d="M13.5 8.5H16.2L18 11V14H13.5V8.5Z" />
+              <circle cx="6" cy="14.5" r="1.5" />
+              <circle cx="15" cy="14.5" r="1.5" />
+            </svg>
+            <span>Ambulances</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-section="hospitals">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+              <rect x="3.5" y="3.5" width="13" height="13" rx="2" />
+              <path d="M10 6.5V13.5M6.5 10H13.5" stroke-linecap="round" />
+            </svg>
+            <span>Hospitals</span>
+          </button>
+
+          <button type="button" class="nav-btn" data-section="results">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75">
+              <path d="M4 15V10M9 15V5M14 15V8M17 15H3" stroke-linecap="round" />
+            </svg>
+            <span>Simulation Results</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="legend-title">Emergency Classification</div>
+          <ul class="legend-list">
+            <li class="legend-item">
+              <span class="swatch swatch-critical"></span>
+              <span>Critical</span>
+              <span class="legend-tag">Priority 1</span>
+            </li>
+            <li class="legend-item">
+              <span class="swatch swatch-urgent"></span>
+              <span>Urgent</span>
+              <span class="legend-tag">Priority 2</span>
+            </li>
+            <li class="legend-item">
+              <span class="swatch swatch-normal"></span>
+              <span>Normal</span>
+              <span class="legend-tag">Priority 3</span>
+            </li>
+            <li class="legend-item">
+              <span class="swatch swatch-available"></span>
+              <span>Available</span>
+              <span class="legend-tag">Standby</span>
+            </li>
+          </ul>
+          <div class="region-note">Greater Cairo Sector · الطريق الدائري</div>
+        </div>
+      </aside>
+
+      <!-- Main Content Workspace -->
+      <div class="main-workspace">
+        <!-- Top Simulation Controls Bar -->
+        <header class="topbar">
+          <div class="topbar-title-group">
+            <h1 id="view-title" class="view-title">Command Center</h1>
+            <div class="sim-meta">
+              <span id="sim-state-text" class="sim-state">Ready</span>
+              <span aria-hidden="true">·</span>
+              <span class="sim-clock-label">Elapsed</span>
+              <span id="sim-clock" class="mono-num">00:00</span>
+            </div>
+          </div>
+
+          <div class="controls-bar">
+            <button type="button" id="btn-start" class="ctrl-btn ctrl-primary">
+              Start Simulation
+            </button>
+            <button type="button" id="btn-pause" class="ctrl-btn" disabled>
+              Pause Simulation
+            </button>
+            <button type="button" id="btn-reset" class="ctrl-btn">
+              Reset Simulation
+            </button>
+
+            <div class="composer-anchor">
+              <button type="button" id="btn-generate" class="ctrl-btn ctrl-alert">
+                Generate Emergency
+              </button>
+
+              <!-- Incident Composer Popover (Count + Injury Type + Classification) -->
+              <div id="incident-composer" class="incident-composer hidden" role="dialog" aria-label="Create Emergency Incident">
+                <div class="composer-header">
+                  <span>New Emergency Incident</span>
+                  <button type="button" id="btn-close-composer" class="text-action-btn" aria-label="Close">Close</button>
+                </div>
+
+                <div class="composer-field">
+                  <label for="input-injured-count">Number of Injured Patients</label>
+                  <input type="number" id="input-injured-count" min="1" max="10" value="2" />
+                </div>
+
+                <div class="composer-field">
+                  <label for="input-injury-type">Injury Type</label>
+                  <input
+                    type="text"
+                    id="input-injury-type"
+                    list="injury-type-presets"
+                    value="Road Collision"
+                    placeholder="e.g. Road Collision, Burns, Fractures"
+                  />
+                  <datalist id="injury-type-presets">
+                    <option value="Road Collision"></option>
+                    <option value="Multi-Vehicle Pileup"></option>
+                    <option value="Severe Head Trauma"></option>
+                    <option value="Multiple Fractures"></option>
+                    <option value="Burns &amp; Smoke Inhalation"></option>
+                    <option value="Cardiac Emergency"></option>
+                  </datalist>
+                </div>
+
+                <div class="composer-field">
+                  <label>Injury Classification</label>
+                  <div class="composer-sev-group" role="group" aria-label="Injury Classification">
+                    <button type="button" class="comp-sev-btn active" data-sev="CRITICAL">CRITICAL</button>
+                    <button type="button" class="comp-sev-btn" data-sev="URGENT">URGENT</button>
+                    <button type="button" class="comp-sev-btn" data-sev="NORMAL">NORMAL</button>
+                  </div>
+                </div>
+
+                <div class="composer-field">
+                  <label for="input-location">Ring Road Location</label>
+                  <select id="input-location">
+                    <option value="RANDOM">Random Ring Road Location</option>
+                  </select>
+                </div>
+
+                <div class="composer-actions">
+                  <button type="button" id="btn-dispatch-custom" class="ctrl-btn ctrl-alert">
+                    Dispatch Incident
+                  </button>
+                  <button type="button" id="btn-dispatch-random" class="ctrl-btn">
+                    Quick Random
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" id="btn-busy-wave" class="ctrl-btn" title="Spawn 6 mixed incidents to test queue priority and preemption">
+              Busy Wave (6)
+            </button>
+
+            <div class="strategy-group" role="group" aria-label="Dispatch Strategy">
+              <button type="button" class="strategy-btn active" data-mode="smart">Smart Priority</button>
+              <button type="button" class="strategy-btn" data-mode="fifo">Standard FIFO</button>
+            </div>
+
+            <div class="speed-group" role="group" aria-label="Simulation Speed">
+              <button type="button" class="speed-btn active" data-speed="1">1x</button>
+              <button type="button" class="speed-btn" data-speed="2">2x</button>
+              <button type="button" class="speed-btn" data-speed="3">3x</button>
+            </div>
+
+            <button type="button" id="btn-reset-camera" class="ctrl-btn">
+              Reset Camera
+            </button>
+          </div>
+        </header>
+
+        <!-- Live Statistics Strip -->
+        <section class="stats-strip" aria-label="Live Dispatch Statistics">
+          <div class="stat-cell">
+            <span class="stat-label">Total Incidents</span>
+            <span id="stat-total" class="stat-value mono-num">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Total Injured</span>
+            <span id="stat-patients" class="stat-value mono-num">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Active / Avail Units</span>
+            <span class="stat-value mono-num"><span id="stat-active-amb">0</span> / <span id="stat-avail-amb">4</span></span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Critical Cases</span>
+            <span id="stat-critical" class="stat-value stat-critical-text mono-num">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Completed Missions</span>
+            <span id="stat-completed" class="stat-value stat-normal-text mono-num">0</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-label">Waiting Queue</span>
+            <span id="stat-waiting" class="stat-value stat-urgent-text mono-num">0</span>
+          </div>
+        </section>
+
+        <!-- Primary Map + Side Inspector Split -->
+        <div class="content-split">
+          <!-- 3D Ring Road Map Container (Largest Interface Area) -->
+          <main class="map-stage" aria-label="3D Cairo Ring Road Map">
+            <div id="map-viewport" class="map-viewport">
+              <canvas id="three-canvas"></canvas>
+              <div id="labels-layer" class="labels-layer"></div>
+
+              <!-- Live Follow Camera Banner -->
+              <div id="follow-banner" class="follow-banner hidden">
+                <span id="follow-banner-text">Tracking AMBULANCE 01</span>
+                <button type="button" id="btn-exit-follow" class="map-mini-btn">
+                  Exit Follow
+                </button>
+              </div>
+
+              <!-- Interactive Map Placement & Camera Toolbar -->
+              <div class="map-overlay-bottom-left">
+                <button type="button" id="btn-place-mode" class="map-mini-btn map-place-btn">
+                  Click Road to Spawn: Off
+                </button>
+                <div id="place-severity-group" class="place-params hidden">
+                  <label class="place-inline-field">
+                    <span>Injured</span>
+                    <input type="number" id="map-injured-count" min="1" max="10" value="2" />
+                  </label>
+                  <label class="place-inline-field">
+                    <span>Injury</span>
+                    <input
+                      type="text"
+                      id="map-injury-type"
+                      list="injury-type-presets"
+                      value="Road Collision"
+                      placeholder="Injury type"
+                    />
+                  </label>
+                  <div class="severity-group" role="group" aria-label="Incident Severity">
+                    <button type="button" class="sev-btn active" data-sev="RANDOM">Random</button>
+                    <button type="button" class="sev-btn" data-sev="CRITICAL">Critical</button>
+                    <button type="button" class="sev-btn" data-sev="URGENT">Urgent</button>
+                    <button type="button" class="sev-btn" data-sev="NORMAL">Normal</button>
+                  </div>
+                </div>
+                <button type="button" id="btn-toggle-labels" class="map-mini-btn">
+                  Hide Road Labels
+                </button>
+                <span class="camera-hint">Drag: Rotate · Click Ambulance: Follow</span>
+              </div>
+
+              <div id="queue-banner" class="queue-banner hidden">
+                <span class="queue-banner-label">Patients in Queue:</span>
+                <span id="queue-banner-count" class="mono-num">0</span>
+              </div>
+            </div>
+          </main>
+
+          <!-- Context Inspector Drawer (Command / Ambulances / Hospitals / Results) -->
+          <aside id="inspector-panel" class="inspector-panel" aria-label="Dispatch Details">
+            <!-- Panel 1: Command Center / Ambulances -->
+            <div id="panel-command" class="inspector-view active">
+              <div class="panel-section">
+                <div class="section-head">
+                  <h2>Ambulance Fleet</h2>
+                  <span class="section-sub">Click Follow to track in 3D</span>
+                </div>
+                <div id="ambulance-list" class="ambulance-list"></div>
+              </div>
+
+              <div class="panel-section">
+                <div class="section-head">
+                  <h2>Active &amp; Waiting Incidents</h2>
+                  <span id="active-incident-count" class="section-sub mono-num">0 active</span>
+                </div>
+                <div id="incident-list" class="incident-list"></div>
+              </div>
+            </div>
+
+            <!-- Panel 2: Ambulances Dedicated View -->
+            <div id="panel-ambulances" class="inspector-view">
+              <div class="panel-section">
+                <div class="section-head">
+                  <h2>Fleet Dispatch Status</h2>
+                  <span class="section-sub">Real-time 3D Tracking</span>
+                </div>
+                <div id="ambulance-list-full" class="ambulance-list"></div>
+              </div>
+            </div>
+
+            <!-- Panel 3: Hospitals View -->
+            <div id="panel-hospitals" class="inspector-view">
+              <div class="panel-section">
+                <div class="section-head">
+                  <h2>Greater Cairo Hospitals</h2>
+                  <span class="section-sub">3 Receiving Centers</span>
+                </div>
+                <div id="hospital-list" class="hospital-list"></div>
+              </div>
+            </div>
+
+            <!-- Panel 4: Simulation Results View -->
+            <div id="panel-results" class="inspector-view">
+              <div class="panel-section">
+                <div class="section-head">
+                  <h2>Live Simulation Results</h2>
+                  <span class="section-sub">Calculated from Events</span>
+                </div>
+
+                <div class="results-grid">
+                  <div class="result-metric">
+                    <span class="result-label">Total Incidents / Injured</span>
+                    <span class="result-val mono-num"><span id="res-total">0</span> / <span id="res-patients">0</span></span>
+                  </div>
+                  <div class="result-metric">
+                    <span class="result-label">Completed Missions</span>
+                    <span id="res-completed" class="result-val mono-num">0</span>
+                  </div>
+                  <div class="result-metric">
+                    <span class="result-label">Avg Response Time</span>
+                    <span id="res-avg-response" class="result-val mono-num">--</span>
+                  </div>
+                  <div class="result-metric">
+                    <span class="result-label">Ambulance Utilization</span>
+                    <span id="res-utilization" class="result-val mono-num">0%</span>
+                  </div>
+                </div>
+
+                <!-- Before vs After Dispatch Comparison -->
+                <div class="breakdown-block">
+                  <div class="comparison-head">
+                    <span class="breakdown-header">Before vs. After Response Comparison</span>
+                    <button type="button" id="btn-clear-compare" class="text-action-btn">Clear</button>
+                  </div>
+                  <div class="compare-grid">
+                    <div class="compare-col">
+                      <div class="compare-title">Standard FIFO</div>
+                      <div class="compare-row">
+                        <span>Overall Avg</span>
+                        <strong id="cmp-fifo-avg" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Critical Avg</span>
+                        <strong id="cmp-fifo-crit" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Responses</span>
+                        <strong id="cmp-fifo-count" class="mono-num">0</strong>
+                      </div>
+                    </div>
+                    <div class="compare-col compare-smart">
+                      <div class="compare-title">Smart Priority</div>
+                      <div class="compare-row">
+                        <span>Overall Avg</span>
+                        <strong id="cmp-smart-avg" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Critical Avg</span>
+                        <strong id="cmp-smart-crit" class="mono-num">--</strong>
+                      </div>
+                      <div class="compare-row">
+                        <span>Responses</span>
+                        <strong id="cmp-smart-count" class="mono-num">0</strong>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="cmp-gain-note" class="compare-gain">
+                    Run events in both Standard FIFO and Smart Priority modes to compare critical response time.
+                  </div>
+                </div>
+
+                <div class="breakdown-block">
+                  <div class="breakdown-header">
+                    <span>Case Classification Breakdown</span>
+                  </div>
+                  <div class="breakdown-bar" aria-hidden="true">
+                    <div id="bar-critical" class="bar-seg bar-critical" style="width: 0%"></div>
+                    <div id="bar-urgent" class="bar-seg bar-urgent" style="width: 0%"></div>
+                    <div id="bar-normal" class="bar-seg bar-normal" style="width: 0%"></div>
+                  </div>
+                  <div class="breakdown-counts">
+                    <div class="bk-item">
+                      <span class="swatch swatch-critical"></span>
+                      <span>Critical:</span>
+                      <strong id="res-critical" class="mono-num">0</strong>
+                    </div>
+                    <div class="bk-item">
+                      <span class="swatch swatch-urgent"></span>
+                      <span>Urgent:</span>
+                      <strong id="res-urgent" class="mono-num">0</strong>
+                    </div>
+                    <div class="bk-item">
+                      <span class="swatch swatch-normal"></span>
+                      <span>Normal:</span>
+                      <strong id="res-normal" class="mono-num">0</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="breakdown-block">
+                  <div class="breakdown-header">
+                    <span>Hospital Received Cases</span>
+                  </div>
+                  <div id="res-hospital-rows" class="res-hospital-rows"></div>
+                </div>
+
+                <div class="breakdown-block">
+                  <div class="breakdown-header">
+                    <span>Recent Dispatch &amp; Preemption Log</span>
+                  </div>
+                  <div id="mission-log" class="mission-log"></div>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/script.js"></script>
+  </body>
+</html>

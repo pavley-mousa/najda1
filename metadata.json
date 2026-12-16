@@ -1,0 +1,6 @@
+{
+  "name": "NAJDA — Cairo Ring Road 3D Emergency Simulation",
+  "description": "Interactive 3D emergency response and ambulance dispatch simulation for Greater Cairo's Ring Road using HTML, CSS, Vanilla JavaScript, and Three.js.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
